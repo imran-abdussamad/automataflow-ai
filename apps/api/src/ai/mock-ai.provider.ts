@@ -8,7 +8,7 @@ export class MockAiProvider implements AiProvider {
     const category = /refund|payment|paid|invoice|billing/.test(text) ? 'billing'
       : /login|password|access|account|error|bug/.test(text) ? 'technical_support'
       : /price|pricing|plan|subscription|buy|purchase/.test(text) ? 'sales' : 'general';
-    const terms = text.split(/\\W+/).filter((term) => term.length > 2);
+    const terms = text.split(/\W+/).filter((term) => term.length > 2);
     const matched = (input.knowledgeContext ?? []).filter((doc) => {
       const source = (doc.title + ' ' + doc.content).toLowerCase();
       return terms.some((term) => source.includes(term));
