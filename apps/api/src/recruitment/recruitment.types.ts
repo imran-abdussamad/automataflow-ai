@@ -1,3 +1,5 @@
+export type RecruiterOutcome = 'advance' | 'hold' | 'close';
+
 export interface CandidateScreeningInput {
   organisationId: string;
   roleTitle: string;
@@ -20,6 +22,10 @@ export interface CandidateScreeningResult {
   matchScore: number;
   recommendation: 'strong_match' | 'potential_match' | 'needs_manual_review';
   humanReviewRequired: true;
+  reviewStatus: 'pending' | 'reviewed';
+  recruiterOutcome?: RecruiterOutcome;
+  reviewerNote?: string;
+  reviewedAt?: string;
   limitations: string[];
   createdAt: string;
 }
