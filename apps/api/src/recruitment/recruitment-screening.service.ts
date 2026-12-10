@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { CandidateScreeningInput, CandidateScreeningResult } from './recruitment.types';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { CandidateScreeningInput, CandidateScreeningResult, RecruiterOutcome } from './recruitment.types';
 
 const SKILL_TERMS = [
   'javascript', 'typescript', 'react', 'next.js', 'node.js', 'nestjs', 'express',
@@ -11,7 +11,7 @@ const SKILL_TERMS = [
 
 @Injectable()
 export class RecruitmentScreeningService {
-  // Development prototype only: results are not persisted and disappear on restart.
+  // Prototype-only in-memory store. Persist and protect records before real use.
   private readonly results = new Map<string, CandidateScreeningResult>();
 
   screen(input: CandidateScreeningInput): CandidateScreeningResult {
@@ -24,40 +24,29 @@ export class RecruitmentScreeningService {
       const index = cv.indexOf(skill);
       const start = Math.max(0, index - 90);
       const end = Math.min(input.cvText.length, index + skill.length + 110);
-      return input.cvText.slice(start, end).replace(/\s+/g, ' ').trim();
+      return input.cvText.slice(start, end).replace(/\\s+/g, ' ').trim();
     });
-    const experienceSignals = input.cvText.split(/\r?\n/)
+    const experienceSignals = input.cvText.split(/\\r?\\n/)
       .map((line) => line.trim())
-      .filter((line) => /\b(19|20)\d{2}\b|\b(years? of experience|experience)\b/i.test(line))
+      .filter((line) => /\\b(19|20)\\d{2}\\b|\\b(years? of experience|experience)\\b/i.test(line))
       .slice(0, 8);
 
-    // Transparent skills-only heuristic. This is not a prediction of job performance.
-    const matchScore = requiredSkills.length === 0
-      ? 0
-      : Math.round((matchedSkills.length / requiredSkills.length) * 100);
+    const matchScore = requiredSkills.length === 0 ? 0 : Math.round((matchedSkills.length / requiredSkills.length) * 100);
     const recommendation = requiredSkills.length === 0 || matchedSkills.length === 0
       ? 'needs_manual_review'
       : matchScore >= 70 ? 'strong_match' : 'potential_match';
 
     const result: CandidateScreeningResult = {
-      screeningId: crypto.randomUUID(),
-      organisationId: input.organisationId,
-      roleTitle: input.roleTitle,
-      candidateName: input.candidateName,
-      candidateEmail: input.candidateEmail,
-      matchedSkills,
-      missingSkills,
-      evidence,
-      experienceSignals,
-      matchScore,
-      recommendation,
-      humanReviewRequired: true,
+      screeningId: crypto.randomUUID(), organisationId: input.organisationId,
+      roleTitle: input.roleTitle, candidateName: input.candidateName, candidateEmail: input.candidateEmail,
+      matchedSkills, missingSkills, evidence, experienceSignals, matchScore, recommendation,
+      humanReviewRequired: true, reviewStatus: 'pending',
       limitations: [
-        'This is a deterministic keyword-matching prototype, not an AI model or a validated hiring assessment.',
-        'The score measures overlap with skills named in the job description; it does not measure candidate quality or predict job performance.',
-        'Experience signals are extracted as text snippets and are not independently verified.',
-        'No decision to reject, rank out, interview, or hire a person should be made automatically.',
-        'The system must not use protected or sensitive personal characteristics in screening.',
+        'Deterministic keyword matching only; not a live AI model or validated hiring assessment.',
+        'The score measures overlap with listed skills, not candidate quality or predicted job performance.',
+        'Experience snippets are not independently verified.',
+        'No interview, hiring, or rejection decision is made by this system.',
+        'Protected or sensitive personal characteristics must not be used in screening.',
       ],
       createdAt: new Date().toISOString(),
     };
@@ -69,8 +58,20 @@ export class RecruitmentScreeningService {
     return [...this.results.values()].filter((item) => item.organisationId === organisationId);
   }
 
-  get(screeningId: string, organisationId: string): CandidateScreeningResult | undefined {
+  get(screeningId: string, organisationId: string): CandidateScreeningResult {
     const result = this.results.get(screeningId);
-    return result?.organisationId === organisationId ? result : undefined;
+    if (!result || result.organisationId !== organisationId) throw new NotFoundException('Screening result not found');
+    return result;
+  }
+
+  review(screeningId: string, organisationId: string, outcome: RecruiterOutcome, reviewerNote?: string): CandidateScreeningResult {
+    const result = this.get(screeningId, organisationId);
+    if (result.reviewStatus === 'reviewed') throw new ConflictException('This candidate has already been reviewed');
+    const updated: CandidateScreeningResult = {
+      ...result, reviewStatus: 'reviewed', recruiterOutcome: outcome,
+      reviewerNote, reviewedAt: new Date().toISOString(),
+    };
+    this.results.set(screeningId, updated);
+    return updated;
   }
 }
