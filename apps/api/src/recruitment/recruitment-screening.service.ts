@@ -24,11 +24,11 @@ export class RecruitmentScreeningService {
       const index = cv.indexOf(skill);
       const start = Math.max(0, index - 90);
       const end = Math.min(input.cvText.length, index + skill.length + 110);
-      return input.cvText.slice(start, end).replace(/\\s+/g, ' ').trim();
+      return input.cvText.slice(start, end).replace(/\s+/g, ' ').trim();
     });
-    const experienceSignals = input.cvText.split(/\\r?\\n/)
+    const experienceSignals = input.cvText.split(/\r?\n/)
       .map((line) => line.trim())
-      .filter((line) => /\\b(19|20)\\d{2}\\b|\\b(years? of experience|experience)\\b/i.test(line))
+      .filter((line) => /\b(19|20)\d{2}\\b|\\b(years? of experience|experience)\\b/i.test(line))
       .slice(0, 8);
 
     // Transparent skills-only heuristic. This is not a prediction of job performance.
