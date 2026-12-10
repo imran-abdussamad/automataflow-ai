@@ -29,7 +29,7 @@ export class KnowledgeBaseService {
   }
 
   search(organisationId: string, query: string, limit = 5): KnowledgeDocument[] {
-    const terms = query.toLowerCase().split(/\\W+/).filter((term) => term.length > 2);
+    const terms = query.toLowerCase().split(/\W+/).filter((term) => term.length > 2);
     if (terms.length === 0) return [];
 
     return this.documents
