@@ -22,4 +22,13 @@ export class AutomationsController {
     }
     return this.automations.classifyEnquiry(parsed.data);
   }
+
+  @Post('analyze')
+  analyzeEnquiry(@Body() body: unknown) {
+    const parsed = enquirySchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({ message: 'Invalid enquiry payload', issues: parsed.error.flatten() });
+    }
+    return this.automations.analyzeEnquiry(parsed.data);
+  }
 }
