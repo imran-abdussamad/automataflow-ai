@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { AutomationsService } from './automations.service';
 
@@ -16,7 +16,10 @@ export class AutomationsController {
 
   @Post('classify')
   classifyEnquiry(@Body() body: unknown) {
-    const input = enquirySchema.parse(body);
-    return this.automations.classifyEnquiry(input);
+    const parsed = enquirySchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({ message: 'Invalid enquiry payload', issues: parsed.error.flatten() });
+    }
+    return this.automations.classifyEnquiry(parsed.data);
   }
 }
