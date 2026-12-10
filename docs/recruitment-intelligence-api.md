@@ -6,8 +6,6 @@ All routes use the global prefix `/api/v1`.
 
 `POST /api/v1/recruitment/candidates/screen`
 
-Example JSON body:
-
 ```json
 {
   "organisationId": "demo-company",
@@ -19,22 +17,32 @@ Example JSON body:
 }
 ```
 
-The response contains matched and missing skills, text evidence snippets, experience-related lines, a transparent skills-overlap score, a review label, and limitations.
+The response contains matching and missing skill terms, CV evidence snippets, experience-related lines, a transparent skills-overlap indicator, and a pending human-review status.
 
-## List screening results
+## List and retrieve candidates
 
-`GET /api/v1/recruitment/candidates?organisationId=demo-company`
+- `GET /api/v1/recruitment/candidates?organisationId=demo-company`
+- `GET /api/v1/recruitment/candidates/{screeningId}?organisationId=demo-company`
 
-## Get one screening result
+## Record a recruiter review
 
-`GET /api/v1/recruitment/candidates/{screeningId}?organisationId=demo-company`
+`POST /api/v1/recruitment/candidates/{screeningId}/review`
+
+```json
+{
+  "organisationId": "demo-company",
+  "outcome": "advance",
+  "reviewerNote": "Reviewed the original CV and verified the relevant project evidence."
+}
+```
+
+Allowed human-entered outcomes are `advance`, `hold`, and `close`. The endpoint records a human decision; it does not make or send a hiring decision. A screening record can only be reviewed once in this prototype.
 
 ## Prototype boundaries and responsible use
 
-- This is deterministic keyword matching, not a live AI model, CV parser, or validated hiring assessment.
-- The score only measures overlap between skill terms in the CV text and job description. It is not a candidate-quality score and must not be used as an automatic hiring or rejection decision.
-- Human review is always required. Reviewers should inspect the original CV and the cited evidence.
-- Do not use protected or sensitive personal characteristics, photographs, age, gender, ethnicity, disability, religion, family status, or inferred proxies to screen candidates.
-- CV text and results are held in memory and disappear when the API restarts. Use encrypted persistent storage and retention/deletion controls before real use.
-- The endpoint currently trusts a caller-supplied organisation ID. Add authentication, authorization, tenant isolation, audit logging, and rate limiting before deployment. Do not submit real candidate personal data to this prototype.
-- PDF/DOCX extraction, semantic matching, structured model-assisted summaries, recruiter review UI, and integrations are future work.
+- This is deterministic keyword matching, not a live AI model, PDF/DOCX parser, or validated hiring assessment.
+- The skills overlap indicator is not a candidate-quality score and must not be used for automatic rejection or selection.
+- Human reviewers must inspect the original CV and evidence. Do not use protected or sensitive personal characteristics or inferred proxies.
+- Candidate records are held in memory and disappear when the API restarts. Use encrypted persistent storage, retention/deletion controls, and audit trails before real use.
+- Endpoints currently trust a caller-supplied organisation ID. Add authentication, authorization, and tenant isolation before deployment. Do not submit real candidate personal data to this prototype.
+- File parsing, semantic matching, model-assisted summaries, recruiter UI, and integrations remain future work.
