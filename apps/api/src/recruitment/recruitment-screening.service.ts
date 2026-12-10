@@ -28,7 +28,7 @@ export class RecruitmentScreeningService {
     });
     const experienceSignals = input.cvText.split(/\r?\n/)
       .map((line) => line.trim())
-      .filter((line) => /\b(19|20)\d{2}\\b|\\b(years? of experience|experience)\\b/i.test(line))
+      .filter((line) => /\b(19|20)\d{2}\b|\b(years? of experience|experience)\b/i.test(line))
       .slice(0, 8);
 
     // Transparent skills-only heuristic. This is not a prediction of job performance.
