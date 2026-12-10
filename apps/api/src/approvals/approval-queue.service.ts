@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
 export interface ApprovalItem {
@@ -44,7 +44,7 @@ export class ApprovalQueueService {
       throw new NotFoundException('Approval request not found');
     }
     if (item.status !== 'pending') {
-      throw new Error('This approval request has already been reviewed');
+      throw new ConflictException('This approval request has already been reviewed');
     }
     const updated: ApprovalItem = {
       ...item,
