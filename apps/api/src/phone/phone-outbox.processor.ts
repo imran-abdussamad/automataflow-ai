@@ -71,7 +71,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
            )
          FOR UPDATE SKIP LOCKED`,
         [id],
-      ) as OutboxRow[];
+      ) as unknown as OutboxRow[];
 
       if (!selected[0]) return [];
 
