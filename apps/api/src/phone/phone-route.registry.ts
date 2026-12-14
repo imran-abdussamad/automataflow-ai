@@ -18,11 +18,11 @@ export class PhoneRouteRegistry {
 
   async findByTwilioNumber(number: string): Promise<PhoneRoute | undefined> {
     const rows = await this.database.query<PhoneRouteRow>(
-      \`SELECT id, organisation_id, twilio_number, mode,
+      `SELECT id, organisation_id, twilio_number, mode,
               forward_to, business_number, enabled
        FROM phone_routes
        WHERE twilio_number = $1 AND enabled = TRUE
-       LIMIT 1\`,
+       LIMIT 1`,
       [number],
     );
 
