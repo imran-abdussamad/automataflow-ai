@@ -3,6 +3,7 @@ import { PhoneOutboxProcessor } from './phone-outbox.processor';
 import { PhoneRoute } from './phone.types';
 import { PhoneRouteRegistry } from './phone-route.registry';
 import { SmsConversationPersistenceService } from './sms-conversation.persistence';
+import { SmsBookingCoordinatorService } from './sms-booking-coordinator.service';
 import {
   RoofingUrgency,
   SmsConversationState,
@@ -55,6 +56,7 @@ export class RoofingSmsConversationService {
     private readonly routes: PhoneRouteRegistry,
     private readonly persistence: SmsConversationPersistenceService,
     private readonly outbox: PhoneOutboxProcessor,
+    private readonly bookingCoordinator: SmsBookingCoordinatorService,
   ) {}
 
   async handleInbound(payload: TwilioInboundSmsPayload): Promise<void> {
@@ -111,8 +113,11 @@ export class RoofingSmsConversationService {
       return;
     }
 
-    // Once a lead is handed to a person, pause automated qualification replies.
-    if (state.status === 'human_handoff' && state.lastQuestion === 'none') return;
+    // Qualified non-emergency leads can select an inspection time by SMS.
+    if (state.status === 'human_handoff' && state.lastQuestion === 'none') {
+      await this.bookingCoordinator.handleCustomerReply(route, state, payload, message);
+      return;
+    }
 
     if (state.status === 'closed') {
       state = { ...state, status: 'active', requiresHuman: false, lastQuestion: 'damage_type' };
@@ -146,6 +151,10 @@ export class RoofingSmsConversationService {
     }
 
     await this.persistence.updateConversation(state);
+    if (state.urgency !== 'emergency' && state.status === 'human_handoff') {
+      await this.bookingCoordinator.offerSlots(route, state, payload);
+      return;
+    }
     await this.reply(route, state, payload, response);
   }
 
