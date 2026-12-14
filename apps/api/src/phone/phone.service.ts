@@ -70,7 +70,7 @@ export class PhoneService {
     const queued = await this.persistence.enqueueMissedCallSms(route, payload, body);
 
     if (!queued) {
-      this.logger.log('Duplicate missed-call event already exists in the durable SMS outbox');
+      this.logger.log('Duplicate or opted-out missed-call SMS was suppressed');
       return;
     }
 
