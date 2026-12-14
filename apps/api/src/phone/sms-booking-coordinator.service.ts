@@ -222,6 +222,12 @@ export class SmsBookingCoordinatorService {
       return true;
     }
 
+    if (state.urgency === 'emergency' || !state.requiresHuman) return false;
+    const offers = await this.persistence.getBookingOffers(organisationId, state.id);
+    if (!offers) {
+      return this.offerSlots(route, state, payload, 'Those inspection times have expired.');
+    }
+
     const selection = /^([1-3])\s*[.!]*$/.exec(answer);
     if (!selection) {
       const options = offers.slots.map((slot, index) => (index + 1) + ') ' + slot.label).join('\n');
