@@ -120,6 +120,18 @@ Inspection times must be in the future and last between 15 minutes and 3 hours. 
 
 After a booking is confirmed, the lead is removed from the active handoff queue and an idempotent customer confirmation is placed in the durable SMS outbox. A successful booking response includes confirmationQueued; this means the SMS was persisted for delivery, not necessarily delivered. In mock phone mode no real SMS is sent.
 
+
+### Next.js dashboard deployment
+
+The operator workspace is available at /dashboard and redirects unauthenticated visitors to /login. Configure these variables on the Next.js server (not as NEXT_PUBLIC variables):
+- API_BASE_URL — API origin, for example https://api.example.com.
+- DASHBOARD_ORGANISATION_ID — UUID of the pilot organisation whose queue is displayed.
+- DASHBOARD_API_TOKEN — same protected operator token configured on the API.
+- DASHBOARD_ACCESS_PASSWORD — operator password, at least 16 characters.
+- DASHBOARD_SESSION_SECRET — random session-signing secret, at least 32 characters.
+
+The browser receives only a signed, HTTP-only, Secure-in-production, SameSite=Strict session cookie. The API bearer token stays on the Next.js server and is used by same-origin route handlers as a backend-for-frontend proxy. This is a single-operator pilot login, not multi-user authentication. Do not onboard multiple independent roofing companies to this shared-password dashboard. Add per-user identity, tenant-scoped credentials, roles, audit logs, and account recovery before a public multi-tenant launch.
+
 ## Google Calendar configuration
 
 Calendar mode defaults to mock. Mock mode reports availability and creates a synthetic event ID for free testing; it does not write to a real calendar.
