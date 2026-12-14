@@ -32,10 +32,20 @@ export class CalendarProviderService {
   }
 
   async isAvailable(startsAt: string, endsAt: string): Promise<boolean> {
-    if (this.mode === 'mock') return true;
+    const results = await this.areAvailable([{ startsAt, endsAt }]);
+    return results[0] ?? false;
+  }
+
+  async areAvailable(
+    slots: Array<{ startsAt: string; endsAt: string }>,
+  ): Promise<boolean[]> {
+    if (slots.length === 0) return [];
+    if (this.mode === 'mock') return slots.map(() => true);
 
     const calendarId = this.requiredEnv('GOOGLE_CALENDAR_ID');
     const accessToken = await this.getAccessToken();
+    const minStart = Math.min(...slots.map((slot) => new Date(slot.startsAt).getTime()));
+    const maxEnd = Math.max(...slots.map((slot) => new Date(slot.endsAt).getTime()));
     const response = await fetch('https://www.googleapis.com/calendar/v3/freeBusy', {
       method: 'POST',
       headers: {
@@ -43,8 +53,8 @@ export class CalendarProviderService {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        timeMin: new Date(startsAt).toISOString(),
-        timeMax: new Date(endsAt).toISOString(),
+        timeMin: new Date(minStart).toISOString(),
+        timeMax: new Date(maxEnd).toISOString(),
         items: [{ id: calendarId }],
       }),
       signal: AbortSignal.timeout(12000),
@@ -56,15 +66,19 @@ export class CalendarProviderService {
 
     const data = await response.json() as GoogleFreeBusyResponse;
     const calendar = data.calendars?.[calendarId];
-    if (!calendar) throw new ServiceUnavailableException('Google Calendar did not return availability for the configured calendar');
+    if (!calendar) {
+      throw new ServiceUnavailableException('Google Calendar did not return availability for the configured calendar');
+    }
     const busy = calendar.busy ?? [];
-    const requestedStart = new Date(startsAt).getTime();
-    const requestedEnd = new Date(endsAt).getTime();
 
-    return !busy.some((interval) =>
-      new Date(interval.start).getTime() < requestedEnd &&
-      new Date(interval.end).getTime() > requestedStart,
-    );
+    return slots.map((slot) => {
+      const requestedStart = new Date(slot.startsAt).getTime();
+      const requestedEnd = new Date(slot.endsAt).getTime();
+      return !busy.some((interval) =>
+        new Date(interval.start).getTime() < requestedEnd &&
+        new Date(interval.end).getTime() > requestedStart,
+      );
+    });
   }
 
   async createEvent(input: CalendarEventInput): Promise<string> {
