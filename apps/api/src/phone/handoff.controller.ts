@@ -13,11 +13,17 @@ import { z } from 'zod';
 import { DashboardAuthGuard } from './dashboard-auth.guard';
 import { HandoffPersistenceService } from './handoff-persistence.service';
 import { InspectionBookingService } from './inspection-booking.service';
+import { HandoffMessagingService } from './handoff-messaging.service';
 
 const uuidSchema = z.string().uuid();
 const statusSchema = z.object({
   organisationId: uuidSchema,
   status: z.enum(['pending', 'contacted', 'dismissed']),
+});
+const replySchema = z.object({
+  organisationId: uuidSchema,
+  clientMessageId: uuidSchema,
+  body: z.string().trim().min(1).max(1500),
 });
 const bookingSchema = z.object({
   organisationId: uuidSchema,
@@ -38,6 +44,7 @@ export class HandoffController {
   constructor(
     private readonly handoffs: HandoffPersistenceService,
     private readonly bookings: InspectionBookingService,
+    private readonly messaging: HandoffMessagingService,
   ) {}
 
   @Get('handoffs')
@@ -71,6 +78,24 @@ export class HandoffController {
     }
     await this.handoffs.updateHandoffStatus(parsed.data.organisationId, id, parsed.data.status);
     return { conversationId: id, handoffStatus: parsed.data.status };
+  }
+
+
+  @Post('handoffs/:conversationId/reply')
+  async sendTeamReply(
+    @Param('conversationId') conversationId: string,
+    @Body() body: unknown,
+  ) {
+    const id = parseUuid(conversationId, 'conversationId');
+    const parsed = replySchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Invalid team reply',
+        issues: parsed.error.flatten(),
+      });
+    }
+    const { organisationId, ...input } = parsed.data;
+    return this.messaging.sendReply(organisationId, id, input);
   }
 
   @Post('handoffs/:conversationId/availability')
