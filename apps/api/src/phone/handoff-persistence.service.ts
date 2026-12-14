@@ -173,6 +173,19 @@ export class HandoffPersistenceService {
     };
   }
 
+
+  async isInternallyAvailable(startsAt: string, endsAt: string): Promise<boolean> {
+    const rows = await this.database.query(
+      \`SELECT id FROM inspection_bookings
+       WHERE status IN ('pending', 'confirmed')
+         AND starts_at < $2::timestamptz
+         AND ends_at > $1::timestamptz
+       LIMIT 1\`,
+      [startsAt, endsAt],
+    );
+    return rows.length === 0;
+  }
+
   async reserveBooking(
     context: BookingContext,
     startsAt: string,
