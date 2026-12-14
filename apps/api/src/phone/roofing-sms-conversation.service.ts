@@ -151,7 +151,7 @@ export class RoofingSmsConversationService {
     }
 
     await this.persistence.updateConversation(state);
-    if (state.urgency === 'emergency' && state.status === 'human_handoff') {
+    if (state.urgency === 'emergency' && state.status === 'human_handoff' && state.propertyAddress) {
       try {
         await this.bookingCoordinator.notifyEmergencyOwner(route, state, payload);
       } catch (error) {
