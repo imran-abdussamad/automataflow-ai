@@ -62,7 +62,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async query<T extends Record<string, unknown>>(
+  async query<T = Record<string, unknown>>(
     statement: string,
     parameters: unknown[] = [],
   ): Promise<T[]> {
