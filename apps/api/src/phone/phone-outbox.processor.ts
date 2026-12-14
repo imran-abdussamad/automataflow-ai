@@ -120,7 +120,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
          LIMIT $1
          FOR UPDATE SKIP LOCKED`,
         [limit],
-      ) as OutboxRow[];
+      ) as unknown as OutboxRow[];
 
       for (const message of selected) {
         await transaction.unsafe(
