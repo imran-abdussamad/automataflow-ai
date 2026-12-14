@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PhoneWebhookController } from './phone.controller';
 import { TwilioSmsWebhookController } from './sms-webhook.controller';
+import { HandoffController } from './handoff.controller';
+import { DashboardAuthGuard } from './dashboard-auth.guard';
+import { HandoffPersistenceService } from './handoff-persistence.service';
+import { InspectionBookingService } from './inspection-booking.service';
+import { CalendarProviderService } from './calendar-provider.service';
 import { PhoneRouteRegistry } from './phone-route.registry';
 import { PhonePersistenceService } from './phone-persistence.service';
 import { SmsConversationPersistenceService } from './sms-conversation.persistence';
@@ -11,7 +16,7 @@ import { TwilioMessagingClient } from './twilio-messaging.client';
 import { TwilioSignatureService } from './twilio-signature.service';
 
 @Module({
-  controllers: [PhoneWebhookController, TwilioSmsWebhookController],
+  controllers: [PhoneWebhookController, TwilioSmsWebhookController, HandoffController],
   providers: [
     PhoneRouteRegistry,
     PhonePersistenceService,
@@ -21,6 +26,10 @@ import { TwilioSignatureService } from './twilio-signature.service';
     PhoneService,
     TwilioMessagingClient,
     TwilioSignatureService,
+    DashboardAuthGuard,
+    HandoffPersistenceService,
+    InspectionBookingService,
+    CalendarProviderService,
   ],
 })
 export class PhoneModule {}
