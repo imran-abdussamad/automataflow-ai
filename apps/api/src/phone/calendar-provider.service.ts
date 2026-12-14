@@ -97,6 +97,23 @@ export class CalendarProviderService {
     return event.id;
   }
 
+
+  async deleteEvent(eventId: string): Promise<void> {
+    if (this.mode === 'mock') return;
+    const calendarId = this.requiredEnv('GOOGLE_CALENDAR_ID');
+    const accessToken = await this.getAccessToken();
+    const url = 'https://www.googleapis.com/calendar/v3/calendars/' +
+      encodeURIComponent(calendarId) + '/events/' + encodeURIComponent(eventId);
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok && response.status !== 404 && response.status !== 410) {
+      throw new ServiceUnavailableException('Google Calendar event cleanup failed with HTTP ' + response.status);
+    }
+  }
+
   private requiredEnv(name: string): string {
     const value = process.env[name]?.trim();
     if (!value) throw new ServiceUnavailableException(name + ' is required when CALENDAR_PROVIDER_MODE=google');
