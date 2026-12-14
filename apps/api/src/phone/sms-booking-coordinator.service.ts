@@ -204,6 +204,7 @@ export class SmsBookingCoordinatorService {
   async notifyEmergencyOwner(
     route: PhoneRoute,
     state: SmsConversationState,
+    payload: TwilioInboundSmsPayload,
   ): Promise<boolean> {
     const ownerNumber = process.env.OWNER_ALERT_PHONE?.trim() ||
       route.forwardTo ||
@@ -215,8 +216,7 @@ export class SmsBookingCoordinatorService {
 
     const body = [
       'URGENT ROOFING LEAD — active water leak reported.',
-      'Customer: ' + state.id,
-      'Caller: ' + 'See dashboard conversation ' + state.id,
+      'Caller: ' + payload.From,
       'Issue: ' + (state.damageType ?? 'Not specified'),
       'Property: ' + (state.propertyAddress ?? 'Address not supplied'),
       'Priority: EMERGENCY',
