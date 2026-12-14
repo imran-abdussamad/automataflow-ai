@@ -126,7 +126,7 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
 
     await assert.rejects(
       bookingService.book(organisationId, conversation.id, input),
-      /active inspection booking/i,
+      /not awaiting human handoff/i,
     );
   } finally {
     if (organisationId) {
