@@ -208,14 +208,9 @@ export class SmsBookingCoordinatorService {
     message: string,
   ): Promise<boolean> {
     const organisationId = route.organisationId;
-    if (state.urgency === 'emergency' || !state.requiresHuman) return false;
-    const offers = await this.persistence.getBookingOffers(organisationId, state.id);
-    if (!offers) {
-      return this.offerSlots(route, state, payload, 'Those inspection times have expired.');
-    }
-
     const answer = message.trim().toLowerCase();
-    if (/^(call|0|none|no|no thanks|different time|another time)\b[.! ]*$/i.test(answer)) {
+
+    if (/^(call|call me|0|none|no|no thanks|different time|another time)\s*[.!]*$/i.test(answer)) {
       await this.persistence.clearBookingOffers(organisationId, state.id);
       await this.reply(route, state, payload,
         'No problem. Our roofing team will contact you to arrange a different inspection time.');
@@ -223,6 +218,7 @@ export class SmsBookingCoordinatorService {
     }
 
     if (state.urgency === 'emergency' || !state.requiresHuman) return false;
+
     const offers = await this.persistence.getBookingOffers(organisationId, state.id);
     if (!offers) {
       return this.offerSlots(route, state, payload, 'Those inspection times have expired.');
@@ -253,7 +249,8 @@ export class SmsBookingCoordinatorService {
       await this.persistence.clearBookingOffers(organisationId, state.id);
       return true;
     } catch (error) {
-      this.logger.warn('Customer-selected inspection slot could not be booked; refreshing options');
+      this.logger.warn('Customer-selected inspection slot could not be booked; refreshing options: ' +
+        (error instanceof Error ? error.message : 'unknown error'));
       await this.offerSlots(
         route,
         state,
