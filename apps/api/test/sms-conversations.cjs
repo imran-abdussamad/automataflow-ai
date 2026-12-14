@@ -98,6 +98,7 @@ test('roof leak conversation identifies an active leak, collects address, and ha
   assert.equal(h.state.status, 'human_handoff');
   assert.equal(h.state.requiresHuman, true);
   assert.equal(h.state.lastQuestion, 'property_address');
+  assert.equal(h.emergencyAlerts.length, 0);
   assert.match(h.replies[1].body, /full address/i);
 
   await h.service.handleInbound(sms('SM-LEAK-3', '123 Main Street, Austin, TX 78701'));
