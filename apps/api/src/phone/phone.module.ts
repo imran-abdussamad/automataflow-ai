@@ -4,6 +4,7 @@ import { TwilioSmsWebhookController } from './sms-webhook.controller';
 import { HandoffController } from './handoff.controller';
 import { DashboardAuthGuard } from './dashboard-auth.guard';
 import { HandoffPersistenceService } from './handoff-persistence.service';
+import { HandoffMessagingService } from './handoff-messaging.service';
 import { InspectionBookingService } from './inspection-booking.service';
 import { CalendarProviderService } from './calendar-provider.service';
 import { PhoneRouteRegistry } from './phone-route.registry';
@@ -28,6 +29,7 @@ import { TwilioSignatureService } from './twilio-signature.service';
     TwilioSignatureService,
     DashboardAuthGuard,
     HandoffPersistenceService,
+    HandoffMessagingService,
     InspectionBookingService,
     CalendarProviderService,
   ],
