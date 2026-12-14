@@ -24,9 +24,9 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
         enabled BOOLEAN NOT NULL DEFAULT TRUE,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        CONSTRAINT phone_routes_twilio_number_e164 CHECK (twilio_number ~ '^\\\\+[1-9][0-9]{7,14}$'),
-        CONSTRAINT phone_routes_forward_to_e164 CHECK (forward_to IS NULL OR forward_to ~ '^\\\\+[1-9][0-9]{7,14}$'),
-        CONSTRAINT phone_routes_business_number_e164 CHECK (business_number IS NULL OR business_number ~ '^\\\\+[1-9][0-9]{7,14}$'),
+        CONSTRAINT phone_routes_twilio_number_e164 CHECK (twilio_number ~ '^\\+[1-9][0-9]{7,14}$'),
+        CONSTRAINT phone_routes_forward_to_e164 CHECK (forward_to IS NULL OR forward_to ~ '^\\+[1-9][0-9]{7,14}$'),
+        CONSTRAINT phone_routes_business_number_e164 CHECK (business_number IS NULL OR business_number ~ '^\\+[1-9][0-9]{7,14}$'),
         CONSTRAINT phone_routes_mode_configuration CHECK (
           (mode = 'dedicated_number' AND forward_to IS NOT NULL AND business_number IS NULL)
           OR
@@ -92,7 +92,7 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         UNIQUE (organisation_id, customer_number),
-        CONSTRAINT sms_conversations_customer_e164 CHECK (customer_number ~ '^\\\\+[1-9][0-9]{7,14}$')
+        CONSTRAINT sms_conversations_customer_e164 CHECK (customer_number ~ '^\\+[1-9][0-9]{7,14}$')
       )`,
       `CREATE INDEX IF NOT EXISTS sms_conversations_org_status_idx ON sms_conversations(organisation_id, status, last_message_at DESC)`,
       `CREATE TABLE IF NOT EXISTS sms_messages (
