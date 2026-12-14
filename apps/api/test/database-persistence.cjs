@@ -23,13 +23,13 @@ test('PostgreSQL migrations, phone routes, and durable SMS outbox work end to en
     organisationId = organisations[0].id;
 
     await database.query(
-      \`INSERT INTO phone_routes (organisation_id, twilio_number, mode, forward_to)
-       VALUES ($1, $2, 'dedicated_number', $3)\`,
+      `INSERT INTO phone_routes (organisation_id, twilio_number, mode, forward_to)
+       VALUES ($1, $2, 'dedicated_number', $3)`,
       [organisationId, '+15551234567', '+15557654321'],
     );
     await database.query(
-      \`INSERT INTO phone_routes (organisation_id, twilio_number, mode, business_number)
-       VALUES ($1, $2, 'existing_number_forward', $3)\`,
+      `INSERT INTO phone_routes (organisation_id, twilio_number, mode, business_number)
+       VALUES ($1, $2, 'existing_number_forward', $3)`,
       [organisationId, '+15559876543', '+15550001111'],
     );
 
