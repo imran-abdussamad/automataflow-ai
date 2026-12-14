@@ -208,6 +208,7 @@ export class SmsBookingCoordinatorService {
     message: string,
   ): Promise<boolean> {
     const organisationId = route.organisationId;
+    if (state.urgency === 'emergency') return false;
     const offers = await this.persistence.getBookingOffers(organisationId, state.id);
     if (!offers) {
       return this.offerSlots(route, state, payload, 'Those inspection times have expired.');
