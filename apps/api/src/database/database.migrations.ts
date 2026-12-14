@@ -116,15 +116,15 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
   {
     version: '003_handoff_and_inspection_bookings',
     statements: [
-      \`ALTER TABLE sms_conversations
-       ADD COLUMN IF NOT EXISTS handoff_status TEXT NOT NULL DEFAULT 'pending'\`,
-      \`ALTER TABLE sms_conversations
+      `ALTER TABLE sms_conversations
+       ADD COLUMN IF NOT EXISTS handoff_status TEXT NOT NULL DEFAULT 'pending'`,
+      `ALTER TABLE sms_conversations
        ADD CONSTRAINT sms_conversations_handoff_status_check
-       CHECK (handoff_status IN ('pending', 'contacted', 'booked', 'dismissed'))\`,
-      \`CREATE INDEX IF NOT EXISTS sms_conversations_handoff_queue_idx
+       CHECK (handoff_status IN ('pending', 'contacted', 'booked', 'dismissed'))`,
+      `CREATE INDEX IF NOT EXISTS sms_conversations_handoff_queue_idx
        ON sms_conversations(organisation_id, handoff_status, last_message_at DESC)
-       WHERE requires_human = TRUE\`,
-      \`CREATE TABLE IF NOT EXISTS inspection_bookings (
+       WHERE requires_human = TRUE`,
+      `CREATE TABLE IF NOT EXISTS inspection_bookings (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         organisation_id UUID NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
         conversation_id UUID NOT NULL REFERENCES sms_conversations(id) ON DELETE CASCADE,
@@ -141,16 +141,16 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         CONSTRAINT inspection_bookings_positive_duration CHECK (ends_at > starts_at)
-      )\`,
-      \`CREATE UNIQUE INDEX IF NOT EXISTS inspection_bookings_active_conversation_idx
+      )`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS inspection_bookings_active_conversation_idx
        ON inspection_bookings(conversation_id)
-       WHERE status IN ('pending', 'confirmed')\`,
-      \`CREATE INDEX IF NOT EXISTS inspection_bookings_org_schedule_idx
+       WHERE status IN ('pending', 'confirmed')`,
+      `CREATE INDEX IF NOT EXISTS inspection_bookings_org_schedule_idx
        ON inspection_bookings(organisation_id, starts_at, ends_at)
-       WHERE status IN ('pending', 'confirmed')\`,
-      \`CREATE UNIQUE INDEX IF NOT EXISTS inspection_bookings_calendar_event_idx
+       WHERE status IN ('pending', 'confirmed')`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS inspection_bookings_calendar_event_idx
        ON inspection_bookings(calendar_event_id)
-       WHERE calendar_event_id IS NOT NULL\`
+       WHERE calendar_event_id IS NOT NULL`
     ]
   }
 ];
