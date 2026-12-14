@@ -60,7 +60,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
   private async claimMessage(id: string): Promise<OutboxRow | null> {
     const rows = await this.database.transaction(async (transaction) => {
       const selected = await transaction.unsafe(
-        \`SELECT id, to_number, from_number, body, attempts
+        `SELECT id, to_number, from_number, body, attempts
          FROM sms_outbox
          WHERE id = $1
            AND attempts < 5
@@ -69,17 +69,17 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
              status IN ('pending', 'failed')
              OR (status = 'processing' AND locked_until < NOW())
            )
-         FOR UPDATE SKIP LOCKED\`,
+         FOR UPDATE SKIP LOCKED`,
         [id],
       ) as OutboxRow[];
 
       if (!selected[0]) return [];
 
       await transaction.unsafe(
-        \`UPDATE sms_outbox
+        `UPDATE sms_outbox
          SET status = 'processing', attempts = attempts + 1,
              locked_until = NOW() + INTERVAL '2 minutes', updated_at = NOW()
-         WHERE id = $1\`,
+         WHERE id = $1`,
         [id],
       );
 
@@ -93,7 +93,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
   private async claimMessages(limit: number): Promise<OutboxRow[]> {
     return this.database.transaction(async (transaction) => {
       const selected = await transaction.unsafe(
-        \`SELECT id, to_number, from_number, body, attempts
+        `SELECT id, to_number, from_number, body, attempts
          FROM sms_outbox
          WHERE attempts < 5
            AND available_at <= NOW()
@@ -103,16 +103,16 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
            )
          ORDER BY created_at ASC
          LIMIT $1
-         FOR UPDATE SKIP LOCKED\`,
+         FOR UPDATE SKIP LOCKED`,
         [limit],
       ) as OutboxRow[];
 
       for (const message of selected) {
         await transaction.unsafe(
-          \`UPDATE sms_outbox
+          `UPDATE sms_outbox
            SET status = 'processing', attempts = attempts + 1,
                locked_until = NOW() + INTERVAL '2 minutes', updated_at = NOW()
-           WHERE id = $1\`,
+           WHERE id = $1`,
           [message.id],
         );
       }
@@ -142,10 +142,10 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
 
   private async markSent(id: string, result: SmsSendResult): Promise<void> {
     await this.database.query(
-      \`UPDATE sms_outbox
+      `UPDATE sms_outbox
        SET status = 'sent', provider_sid = $2, sent_at = NOW(),
            locked_until = NULL, last_error = NULL, updated_at = NOW()
-       WHERE id = $1\`,
+       WHERE id = $1`,
       [id, result.sid],
     );
   }
@@ -153,11 +153,11 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
   private async markFailed(id: string, attempts: number, error: unknown): Promise<void> {
     const message = error instanceof Error ? error.message : 'Unknown SMS delivery error';
     await this.database.query(
-      \`UPDATE sms_outbox
+      `UPDATE sms_outbox
        SET status = CASE WHEN $2 >= 5 THEN 'dead_letter' ELSE 'failed' END,
            available_at = NOW() + make_interval(secs => LEAST(3600, (POWER(2, $2)::INTEGER) * 15)),
            locked_until = NULL, last_error = LEFT($3, 500), updated_at = NOW()
-       WHERE id = $1\`,
+       WHERE id = $1`,
       [id, attempts, message],
     );
   }
