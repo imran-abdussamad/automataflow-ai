@@ -4,6 +4,7 @@ const { randomUUID } = require('node:crypto');
 
 const { DatabaseService } = require('../dist/database/database.service');
 const { PhoneRouteRegistry } = require('../dist/phone/phone-route.registry');
+const { PhonePersistenceService } = require('../dist/phone/phone-persistence.service');
 const { SmsConversationPersistenceService } = require('../dist/phone/sms-conversation.persistence');
 const { PhoneOutboxProcessor } = require('../dist/phone/phone-outbox.processor');
 
@@ -46,6 +47,24 @@ test('PostgreSQL persists inbound SMS, opt-out state, reply history, and outbox 
     assert.equal(first.duplicate, false);
     assert.equal(duplicate.duplicate, true);
     assert.equal(first.conversation.status, 'active');
+
+    const optedOut = {
+      ...first.conversation,
+      status: 'opted_out',
+      lastQuestion: 'none',
+      requiresHuman: false,
+    };
+    await persistence.updateConversation(optedOut);
+    const missedCall = await new PhonePersistenceService(database).enqueueMissedCallSms(
+      route,
+      {
+        CallSid: 'CA-OPT-OUT-' + randomUUID(),
+        From: callerNumber,
+        To: twilioNumber,
+      },
+      'This message must be suppressed because the customer opted out.',
+    );
+    assert.equal(missedCall, null);
 
     const conversation = {
       ...first.conversation,
