@@ -89,14 +89,16 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     );
 
     for (const migration of DATABASE_MIGRATIONS) {
-      const applied = await this.client.unsafe(
-        'SELECT version FROM schema_migrations WHERE version = $1',
-        [migration.version],
-      );
-
-      if (applied.length > 0) continue;
-
       await this.client.begin(async (transaction) => {
+        // Serialize startup migrations across API replicas.
+        await transaction.unsafe('SELECT pg_advisory_xact_lock(741902611)');
+        const applied = await transaction.unsafe(
+          'SELECT version FROM schema_migrations WHERE version = $1',
+          [migration.version],
+        );
+
+        if (applied.length > 0) return;
+
         for (const statement of migration.statements) {
           await transaction.unsafe(statement);
         }
@@ -106,7 +108,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         );
       });
 
-      this.logger.log('Applied database migration ' + migration.version);
+      this.logger.log('Checked database migration ' + migration.version);
     }
   }
 }
