@@ -96,27 +96,31 @@ export default function Home() {
         </nav>
       </header>
 
-      <section className="af-hero-modern">
+      <section className="af-hero-modern af-hero-cunda">
         <div className="af-container af-hero">
-          <div className="af-hero-copy" data-reveal="left">
+          <div className="af-hero-copy" data-reveal>
             <div className="af-hero-kicker">
               <div className="af-eyebrow"><span /> THE LEAD RECOVERY SYSTEM FOR ROOFERS</div>
-              <span className="af-hero-live"><i /> BUILT FOR THE MOMENTS YOU CAN’T PICK UP</span>
+              <span className="af-hero-live"><i /> EARLY ACCESS PILOT</span>
             </div>
-            <h1>Missed calls shouldn’t mean <em>missed jobs.</em></h1>
-            <p className="af-hero-description">When your crew can’t answer, AutomataFlow texts back, captures the roof issue, property address and urgency, then helps routine leads book an inspection — while urgent leaks are flagged for your team.</p>
+            <h1>Turn missed calls into <em>booked roof inspections.</em></h1>
+            <p className="af-hero-description">When your crew is on the roof, AutomataFlow responds to the missed call by text, gathers the job details, flags urgent leaks and helps homeowners book an inspection — without phone tag.</p>
             <div className="af-hero-actions">
-              <a className="af-button" href="#demo">See how it works <Arrow /></a>
+              <a className="af-button" href="#demo">Book a live walkthrough <Arrow /></a>
               <a className="af-secondary-link" href="#how-it-works"><span>▶</span> Explore the workflow</a>
             </div>
             <div className="af-hero-trust">
-              <span><i>✓</i> No app for homeowners</span>
-              <span><i>✓</i> Urgent leads go to your team</span>
-              <span><i>✓</i> Made for roofing crews</span>
+              <span><i>✓</i> Homeowners just text back</span>
+              <span><i>✓</i> Urgent leaks flagged for your team</span>
+              <span><i>✓</i> Inspection scheduling workflow</span>
             </div>
             <p className="af-response-note">Designed around a sub-60-second response target. Actual delivery depends on carrier and service availability.</p>
           </div>
-          <ProductPreview />
+          <div className="af-hero-showcase" data-reveal="up">
+            <div className="af-showcase-topline"><span><i /> LIVE PRODUCT PREVIEW</span><span>LEAD INBOX · SMS · EMERGENCY HANDOFF</span></div>
+            <ProductPreview />
+            <div className="af-showcase-caption"><span>01</span> From the first missed call to a clear next step.</div>
+          </div>
         </div>
       </section>
 
