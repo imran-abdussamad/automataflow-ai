@@ -7,9 +7,9 @@ This is the first phone-integration slice for the roofing lead-recovery product.
 All endpoints use the global API prefix:
 
 - POST /api/v1/webhooks/twilio/voice — incoming Twilio voice webhook.
-- POST /api/v1/webhooks/twilio/dial-result — TwiML Dial action callback for dedicated-number calls.
+- POST /api/v1/webhooks/twilio/dial-result?twilioNumber=E164_NUMBER — TwiML Dial action callback for dedicated-number calls. The callback URL includes the originating Twilio number so routing does not depend on how Twilio populates the To field for the dial leg.
 
-Both endpoints require application/x-www-form-urlencoded requests and validate the X-Twilio-Signature header.
+Both endpoints require application/x-www-form-urlencoded requests and validate the X-Twilio-Signature header against the exact public URL and received form parameters.
 
 ## Routing mode A: dedicated AutomataFlow number
 
@@ -17,7 +17,7 @@ Both endpoints require application/x-www-form-urlencoded requests and validate t
 2. Configure its incoming Voice webhook as POST https://YOUR_API_HOST/api/v1/webhooks/twilio/voice.
 3. Add a route with mode "dedicated_number" and forwardTo set to the roofer's phone in E.164 format.
 4. When a call arrives, AutomataFlow returns TwiML that dials the roofer for up to 20 seconds.
-5. Twilio posts the dial result to /api/v1/webhooks/twilio/dial-result.
+5. Twilio posts the dial result to /api/v1/webhooks/twilio/dial-result with the originating Twilio number in the query string.
 6. no-answer, busy, failed, and canceled trigger a text-back. completed does not.
 
 The initial 20-second timeout is a configurable product decision, not a guarantee that voicemail will never answer. If the roofer's voicemail picks up before the timeout, Twilio may report the dial as completed and no missed-call text will be sent. Test the actual carrier and voicemail behavior for each pilot.
