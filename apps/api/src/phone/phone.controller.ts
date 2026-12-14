@@ -57,8 +57,13 @@ export class PhoneWebhookController {
       throw new BadRequestException('DialCallStatus is required for the dial-result webhook');
     }
 
+    const routeNumber = request.query.twilioNumber;
+    if (typeof routeNumber !== 'string' || !/^\+[1-9]\d{7,14}$/.test(routeNumber)) {
+      throw new BadRequestException('A valid originating twilioNumber query parameter is required');
+    }
+
     this.logger.log('Received Twilio dial-result callback');
-    return this.phone.handleDialResult(payload);
+    return this.phone.handleDialResult(payload, routeNumber);
   }
 
   private assertFormRequest(request: Request): void {
