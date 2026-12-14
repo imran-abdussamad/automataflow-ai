@@ -183,6 +183,17 @@ export class HandoffPersistenceService {
         ['inspection-booking:' + context.organisationId],
       );
 
+      const eligible = await transaction.unsafe(
+        \`SELECT id FROM sms_conversations
+         WHERE id = $1 AND organisation_id = $2
+           AND status = 'human_handoff'
+           AND requires_human = TRUE
+           AND handoff_status IN ('pending', 'contacted')
+         FOR UPDATE\`,
+        [context.id, context.organisationId],
+      );
+      if (!eligible[0]) throw new ConflictException('This lead is no longer awaiting inspection booking');
+
       const existing = await transaction.unsafe(
         \`SELECT id FROM inspection_bookings
          WHERE conversation_id = $1 AND status IN ('pending', 'confirmed')
