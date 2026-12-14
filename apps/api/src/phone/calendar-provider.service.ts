@@ -55,7 +55,9 @@ export class CalendarProviderService {
     }
 
     const data = await response.json() as GoogleFreeBusyResponse;
-    const busy = data.calendars?.[calendarId]?.busy ?? [];
+    const calendar = data.calendars?.[calendarId];
+    if (!calendar) throw new ServiceUnavailableException('Google Calendar did not return availability for the configured calendar');
+    const busy = calendar.busy ?? [];
     const requestedStart = new Date(startsAt).getTime();
     const requestedEnd = new Date(endsAt).getTime();
 
