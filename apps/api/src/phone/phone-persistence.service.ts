@@ -66,7 +66,7 @@ export class PhonePersistenceService {
           route.organisationId, route.id, payload.CallSid, payload.From,
           route.twilioNumber, route.mode,
         ],
-      ) as InsertedRow[];
+      ) as unknown as InsertedRow[];
 
       const callId = calls[0]?.id;
       if (!callId) throw new Error('Could not persist missed call event');
