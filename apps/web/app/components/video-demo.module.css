@@ -1,0 +1,51 @@
+.trigger {
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.dialog {
+  width: min(92vw, 960px, calc((90dvh - 52px) * 16 / 9));
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: #10291f;
+  color: white;
+}
+
+.dialog::backdrop {
+  background: rgb(4 16 11 / 80%);
+}
+
+:global(html):has(.dialog[open]) {
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 4px 18px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.header button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.dialog video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
+}

@@ -1,3 +1,4 @@
+import VideoDemo from './components/video-demo';
 import DemoRequestForm from './components/demo-request-form';
 import MotionEffects from './components/motion-effects';
 import InteractiveDemo from './components/interactive-demo';
@@ -108,7 +109,7 @@ export default function Home() {
             <p className="af-hero-description">When your crew is on the roof, AutomataFlow responds to the missed call by text, gathers the job details, flags urgent leaks and helps homeowners book an inspection — without phone tag.</p>
             <div className="af-hero-actions">
               <a className="af-button" href="#demo">Book a live walkthrough <Arrow /></a>
-              <a className="af-secondary-link" href="#interactive-demo"><span>▶</span> See how it works</a>
+              <VideoDemo />
             </div>
             <div className="af-hero-trust">
               <span><i>✓</i> Homeowners just text back</span>
