@@ -147,21 +147,21 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
         body: message.body,
       });
 
-      await this.markSent(message.id, result);
+      await this.markSent(message, result);
       this.logger.log('Persisted SMS delivery result for outbox item ' + message.id);
     } catch (error) {
-      await this.markFailed(message.id, message.attempts, error);
+      await this.markFailed(message, error);
       this.logger.error('SMS delivery failed; retry state persisted for outbox item ' + message.id);
     }
   }
 
-  private async markSent(id: string, result: SmsSendResult): Promise<void> {
+  private async markSent(message: OutboxRow, result: SmsSendResult): Promise<void> {
     await this.database.query(
       `UPDATE sms_outbox
        SET status = 'sent', provider_sid = $2, sent_at = NOW(),
            locked_until = NULL, last_error = NULL, updated_at = NOW()
        WHERE id = $1`,
-      [id, result.sid],
+      [message.id, result.sid],
     );
     if (message.sms_message_id) {
       await this.database.query(
@@ -171,21 +171,22 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async markFailed(id: string, attempts: number, error: unknown): Promise<void> {
-    const message = error instanceof Error ? error.message : 'Unknown SMS delivery error';
+  private async markFailed(message: OutboxRow, error: unknown): Promise<void> {
+    const errorText = error instanceof Error ? error.message : 'Unknown SMS delivery error';
     await this.database.query(
       `UPDATE sms_outbox
        SET status = CASE WHEN $2 >= 5 THEN 'dead_letter' ELSE 'failed' END,
            available_at = NOW() + make_interval(secs => LEAST(3600, (POWER(2, $2)::INTEGER) * 15)),
            locked_until = NULL, last_error = LEFT($3, 500), updated_at = NOW()
        WHERE id = $1`,
-      [id, attempts, message],
+      [message.id, message.attempts, errorText],
     );
     if (message.sms_message_id) {
       await this.database.query(
         `UPDATE sms_messages SET status = CASE WHEN $2 >= 5 THEN 'failed' ELSE 'queued' END WHERE id = $1`,
-        [message.sms_message_id, attempts],
+        [message.sms_message_id, message.attempts],
       );
     }
   }
+}
 }
