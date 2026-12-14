@@ -152,7 +152,12 @@ export class RoofingSmsConversationService {
 
     await this.persistence.updateConversation(state);
     if (state.urgency === 'emergency' && state.status === 'human_handoff') {
-      await this.bookingCoordinator.notifyEmergencyOwner(route, state, payload);
+      try {
+        await this.bookingCoordinator.notifyEmergencyOwner(route, state, payload);
+      } catch (error) {
+        this.logger.error('Emergency owner alert could not be queued: ' +
+          (error instanceof Error ? error.message : 'unknown error'));
+      }
       await this.reply(route, state, payload, response);
       return;
     }
