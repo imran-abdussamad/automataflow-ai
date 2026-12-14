@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { PhoneOutboxProcessor } from './phone-outbox.processor';
 import { PhoneRouteRegistry } from './phone-route.registry';
@@ -28,7 +28,7 @@ export class InspectionBookingService {
 
   parseBookingInput(input: unknown): BookingInput {
     const parsed = bookingInputSchema.safeParse(input);
-    if (!parsed.success) throw new ConflictException({
+    if (!parsed.success) throw new BadRequestException({
       message: 'Invalid inspection booking input',
       issues: parsed.error.flatten(),
     });
@@ -36,15 +36,15 @@ export class InspectionBookingService {
     const start = new Date(parsed.data.startsAt);
     const end = new Date(parsed.data.endsAt);
     const duration = end.getTime() - start.getTime();
-    if (start.getTime() <= Date.now()) throw new ConflictException('Inspection time must be in the future');
+    if (start.getTime() <= Date.now()) throw new BadRequestException('Inspection time must be in the future');
     if (duration < 15 * 60 * 1000 || duration > 3 * 60 * 60 * 1000) {
-      throw new ConflictException('Inspection duration must be between 15 minutes and 3 hours');
+      throw new BadRequestException('Inspection duration must be between 15 minutes and 3 hours');
     }
 
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: parsed.data.timeZone }).format(start);
     } catch {
-      throw new ConflictException('A valid IANA time zone is required');
+      throw new BadRequestException('A valid IANA time zone is required');
     }
 
     return parsed.data;
