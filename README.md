@@ -8,7 +8,7 @@ Every missed lead receives a reply in under 60 seconds and is guided towards boo
 
 ## MVP
 
-- Missed-call text-back (initial SMS delivery implemented in the phone integration slice).
+- Missed-call text-back (initial SMS delivery and persistent outbox implemented).
 - Two-way SMS AI conversation (next milestone).
 - Roofing lead qualification: damage type, address, roof age, and urgency.
 - Priority escalation for active leaks.
@@ -24,20 +24,20 @@ The phone integration supports two routing modes:
 1. Dedicated AutomataFlow number: Twilio answers the inbound call, dials the roofer, and sends a missed-call text when the dial attempt is unanswered, busy, failed, or canceled.
 2. Existing business number: the roofer's carrier conditionally forwards unanswered calls to a Twilio number. AutomataFlow sends the text without dialing the roofer again.
 
-Both modes use the same webhook and recovery service. Setup instructions are in docs/phone-integration.md.
+Both modes use the same verified webhook and recovery service. Phone routes, call outcomes, and SMS delivery jobs are stored in PostgreSQL. See docs/phone-integration.md for setup.
 
 ## Architecture
 
 - Web: Next.js, React, TypeScript.
 - API: NestJS, TypeScript.
 - Phone: Twilio Voice webhooks and Messaging API.
-- Database target: PostgreSQL.
+- Database: PostgreSQL with startup migrations and a durable SMS outbox.
 - Automation: self-hosted n8n Community Edition.
 - AI: provider adapter with deterministic mock mode by default.
 
 ## Free-first development
 
-The phone workflow defaults to mock mode and does not send real calls or SMS until explicitly configured. Local development and automated tests can run without paid AI or telephony usage. Live phone numbers, SMS, registration, and hosting may incur costs.
+The phone workflow defaults to mock mode and does not send real calls or SMS until explicitly configured. Local development and automated tests can run without paid AI or telephony usage. PostgreSQL, Redis, and n8n can run locally through Docker Compose. Live phone numbers, SMS, registration, and hosting may incur costs.
 
 ## Security and production boundaries
 
@@ -45,9 +45,11 @@ The phone workflow defaults to mock mode and does not send real calls or SMS unt
 - Twilio webhooks must be signature-verified and served over HTTPS.
 - Do not enable unsigned webhook requests in production.
 - Use explicit customer consent, opt-out handling, and applicable messaging/telephony compliance.
-- Phone route configuration and webhook idempotency are currently prototype-level in-memory/environment configuration. Replace them with PostgreSQL-backed tenant records and a durable outbox before production.
-- Configure retries, delivery reconciliation, rate limits, authentication, tenant isolation, audit logging, and monitoring before onboarding real businesses.
+- Database migrations run on API startup. Production requires DATABASE_URL and DATABASE_SSL=true.
+- The outbox persists messages before delivery, uses row locks to coordinate API instances, and retries failed deliveries with bounded backoff. Ambiguous provider timeouts can still produce an at-least-once delivery risk; reconcile provider status before claiming exactly-once SMS delivery.
+- Phone-route provisioning is currently an operator SQL task; authenticated tenant administration is a later milestone.
+- Add authentication, tenant authorization, database row-level security, rate limits, monitoring, audit logging, retention policies, and security review before onboarding real businesses.
 
 ## Project status
 
-The active product direction is roofing lead recovery. The first phone integration slice supports both dedicated-number and existing-number conditional-forwarding flows. The wider SMS conversation, booking, quote follow-up, review, and owner reporting workflows are subsequent milestones.
+The active product direction is roofing lead recovery. Both phone routing modes, persistent call records, and the durable initial-SMS outbox are implemented. Two-way AI SMS, lead qualification, emergency escalation, inspection booking, quote follow-up, reviews, and owner reporting remain subsequent milestones.
