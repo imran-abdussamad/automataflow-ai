@@ -177,10 +177,10 @@ export class SmsConversationPersistenceService {
   ): Promise<string | null> {
     return this.database.transaction(async (transaction) => {
       const conversationRows = await transaction.unsafe(
-        \`SELECT status, requires_human, handoff_status
+        `SELECT status, requires_human, handoff_status
          FROM sms_conversations
          WHERE id = $1 AND organisation_id = $2
-         FOR UPDATE\`,
+         FOR UPDATE`,
         [conversationId, route.organisationId],
       ) as unknown as Array<{ status: string; requires_human: boolean; handoff_status: string }>;
       const conversation = conversationRows[0];
@@ -193,22 +193,22 @@ export class SmsConversationPersistenceService {
       }
 
       const messages = await transaction.unsafe(
-        \`INSERT INTO sms_messages (
+        `INSERT INTO sms_messages (
           organisation_id, conversation_id, direction, body, status
         ) VALUES ($1, $2, 'outbound', $3, 'queued')
-        RETURNING id\`,
+        RETURNING id`,
         [route.organisationId, conversationId, body],
       ) as unknown as InsertedRow[];
       const messageId = messages[0]?.id;
       if (!messageId) throw new Error('Could not persist team SMS reply');
 
       const outbox = await transaction.unsafe(
-        \`INSERT INTO sms_outbox (
+        `INSERT INTO sms_outbox (
           organisation_id, phone_call_id, conversation_id, sms_message_id,
           idempotency_key, to_number, from_number, body
         ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (idempotency_key) DO NOTHING
-        RETURNING id\`,
+        RETURNING id`,
         [
           route.organisationId,
           conversationId,
