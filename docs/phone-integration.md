@@ -112,6 +112,7 @@ Every request must include the organisation UUID and the bearer token:
 Endpoints:
 - GET /api/v1/dashboard/handoffs?organisationId=ORGANISATION_UUID — lists up to 100 pending/contacted handoffs, prioritising emergency and urgent leads.
 - GET /api/v1/dashboard/handoffs/CONVERSATION_UUID/messages?organisationId=ORGANISATION_UUID — reads the conversation transcript.
+- POST /api/v1/dashboard/handoffs/CONVERSATION_UUID/reply — body: {"organisationId":"...","clientMessageId":"UUID","body":"..."}; sends an idempotent team SMS reply through the durable outbox.
 - PATCH /api/v1/dashboard/handoffs/CONVERSATION_UUID/status — body: {"organisationId":"...","status":"contacted"}; also accepts pending or dismissed.
 - POST /api/v1/dashboard/handoffs/CONVERSATION_UUID/availability — body: {"organisationId":"...","startsAt":"2027-01-05T15:00:00Z","endsAt":"2027-01-05T15:30:00Z","timeZone":"America/Chicago"}.
 - POST /api/v1/dashboard/handoffs/CONVERSATION_UUID/book — same body as availability. The API reserves the slot, checks the calendar, creates the event, marks the lead booked, and queues an SMS confirmation.
@@ -130,7 +131,7 @@ The operator workspace is available at /dashboard and redirects unauthenticated 
 - DASHBOARD_ACCESS_PASSWORD — operator password, at least 16 characters.
 - DASHBOARD_SESSION_SECRET — random session-signing secret, at least 32 characters.
 
-The browser receives only a signed, HTTP-only, Secure-in-production, SameSite=Strict session cookie. The API bearer token stays on the Next.js server and is used by same-origin route handlers as a backend-for-frontend proxy. This is a single-operator pilot login, not multi-user authentication. Do not onboard multiple independent roofing companies to this shared-password dashboard. Add per-user identity, tenant-scoped credentials, roles, audit logs, and account recovery before a public multi-tenant launch.
+The browser receives only a signed, HTTP-only, Secure-in-production, SameSite=Strict session cookie. The API bearer token stays on the Next.js server and is used by same-origin route handlers as a backend-for-frontend proxy. Operators can read the SMS transcript, send customer replies, mark leads contacted, dismiss leads, check calendar availability, and book inspections. This is a single-operator pilot login, not multi-user authentication. Do not onboard multiple independent roofing companies to this shared-password dashboard. Add per-user identity, tenant-scoped credentials, roles, audit logs, and account recovery before a public multi-tenant launch.
 
 ## Google Calendar configuration
 
