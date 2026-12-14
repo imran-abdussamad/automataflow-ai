@@ -41,7 +41,7 @@ export class SmsConversationPersistenceService {
   ): Promise<InboundSmsResult> {
     return this.database.transaction(async (transaction) => {
       const conversations = await transaction.unsafe(
-        \`INSERT INTO sms_conversations (
+        `INSERT INTO sms_conversations (
           organisation_id, phone_route_id, customer_number
         ) VALUES ($1, $2, $3)
         ON CONFLICT (organisation_id, customer_number) DO UPDATE
@@ -49,7 +49,7 @@ export class SmsConversationPersistenceService {
               last_message_at = NOW(),
               updated_at = NOW()
         RETURNING id, status, damage_type, urgency, active_leak,
-                  property_address, last_question, requires_human\`,
+                  property_address, last_question, requires_human`,
         [route.organisationId, route.id, payload.From],
       ) as unknown as ConversationRow[];
 
@@ -57,12 +57,12 @@ export class SmsConversationPersistenceService {
       if (!row) throw new Error('Could not create or load SMS conversation');
 
       const inserted = await transaction.unsafe(
-        \`INSERT INTO sms_messages (
+        `INSERT INTO sms_messages (
           organisation_id, conversation_id, provider_sid,
           direction, body, status
         ) VALUES ($1, $2, $3, 'inbound', $4, 'received')
         ON CONFLICT (provider_sid) DO NOTHING
-        RETURNING id\`,
+        RETURNING id`,
         [route.organisationId, row.id, payload.MessageSid, payload.Body],
       ) as unknown as InsertedRow[];
 
@@ -75,7 +75,7 @@ export class SmsConversationPersistenceService {
 
   async updateConversation(conversation: SmsConversationState): Promise<void> {
     await this.database.query(
-      \`UPDATE sms_conversations
+      `UPDATE sms_conversations
        SET status = $2,
            damage_type = $3,
            urgency = $4,
@@ -88,7 +88,7 @@ export class SmsConversationPersistenceService {
              ELSE NULL
            END,
            updated_at = NOW()
-       WHERE id = $1\`,
+       WHERE id = $1`,
       [
         conversation.id,
         conversation.status,
@@ -110,10 +110,10 @@ export class SmsConversationPersistenceService {
   ): Promise<string | null> {
     return this.database.transaction(async (transaction) => {
       const messages = await transaction.unsafe(
-        \`INSERT INTO sms_messages (
+        `INSERT INTO sms_messages (
           organisation_id, conversation_id, direction, body, status
         ) VALUES ($1, $2, 'outbound', $3, 'queued')
-        RETURNING id\`,
+        RETURNING id`,
         [route.organisationId, conversation.id, body],
       ) as unknown as InsertedRow[];
 
@@ -121,12 +121,12 @@ export class SmsConversationPersistenceService {
       if (!messageId) throw new Error('Could not persist assistant SMS reply');
 
       const outbox = await transaction.unsafe(
-        \`INSERT INTO sms_outbox (
+        `INSERT INTO sms_outbox (
           organisation_id, phone_call_id, conversation_id, sms_message_id,
           idempotency_key, to_number, from_number, body
         ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (idempotency_key) DO NOTHING
-        RETURNING id\`,
+        RETURNING id`,
         [
           route.organisationId,
           conversation.id,
