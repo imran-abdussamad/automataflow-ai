@@ -57,8 +57,12 @@ export class InspectionBookingService {
   ): Promise<{ available: boolean; providerMode: 'mock' | 'google' }> {
     await this.handoffs.getBookingContext(organisationId, conversationId);
     const booking = this.parseBookingInput(input);
+    const internallyAvailable = await this.handoffs.isInternallyAvailable(booking.startsAt, booking.endsAt);
+    const providerAvailable = internallyAvailable
+      ? await this.calendar.isAvailable(booking.startsAt, booking.endsAt)
+      : false;
     return {
-      available: await this.calendar.isAvailable(booking.startsAt, booking.endsAt),
+      available: internallyAvailable && providerAvailable,
       providerMode: this.calendar.mode,
     };
   }
