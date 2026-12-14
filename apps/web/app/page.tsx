@@ -1,3 +1,4 @@
+import ThemeSwitch from './components/theme-switch';
 import { demoWebhook } from './demo-config';
 import VideoDemo from './components/video-demo';
 import DemoRequestForm from './components/demo-request-form';
@@ -14,7 +15,7 @@ const faqs = [
 ];
 
 const paths = {
-  mark: 'M2 13v-2m4 6V7m4 14V3m4 16V5m4 11V8m4 5v-2',
+  mark: 'M1 18 11 3l11 15M6 18l5-7 5 7M2 22h20',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   calendar: 'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M9 15l2 2 4-4',
   phone: 'M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-3 1C10 20 4 14 3 6q-.5-3 1-3ZM14 4l7 7m0-6v6h-6',
@@ -32,7 +33,12 @@ function Brand() {
 
 function Preview() {
   return <PhonePreview>
-    <div className="dc-orbit" aria-hidden="true"/>
+    <svg className="dc-drawing" viewBox="0 0 600 700" fill="none" stroke="currentColor" strokeWidth=".8" aria-hidden="true">
+      <path d="M0 246 330 90 600 246M0 264 330 108 600 264M0 610H600M42 590V182m500 0v430M0 180H600M0 545H600" strokeDasharray="5 6"/>
+      {Array.from({length: 34}, (_, i) => <path key={i} d={`M0 ${380+i*6} L325 ${153+i*6} L600 ${380+i*6}`}/>)}
+      <path d="M12 180h60M42 155v50M512 545h60m-30-30v60"/>
+    </svg>
+    <div className="dc-glass dc-caller"><Icon name="phone"/><div>Missed call<small>Jordan Miller · 9:38 AM</small></div></div>
     <div className="dc-device">
       <div className="dc-bar" aria-hidden="true">9:41<i/><svg width="53" height="12" viewBox="0 0 53 12" fill="currentColor"><path d="M0 11V8h2v3zm4 0V6h2v5zm4 0V4h2v7zm4 0V1h2v10zM17 4q7-6 14 0l-7 8zM35 2h15v9H35zM51 5h2v3h-2z"/></svg></div>
       <div className="dc-avatar"><Icon name="roof"/></div>
@@ -48,18 +54,7 @@ function Preview() {
       <div className="dc-compose" aria-hidden="true"><b>+</b><span>Text message <Icon name="arrow"/></span></div>
       <div className="dc-home" aria-hidden="true"/>
     </div>
-    <div className="dc-glass dc-chart">
-      <small><Icon name="sms"/> Leads recovered</small>
-      <strong>12</strong> <small>this week</small>
-      <svg viewBox="0 0 180 60" width="100%" aria-hidden="true">
-        <defs><linearGradient id="area" x2="0" y2="1"><stop stopColor="#50abff" stopOpacity=".6"/><stop offset="1" stopColor="#248eff" stopOpacity="0"/></linearGradient></defs>
-        <path d="M0 51Q12 49 21 39T41 38T64 30T90 23T121 17T141 13T176 4V60H0Z" fill="url(#area)"/>
-        <path d="M0 51Q12 49 21 39T41 38T64 30T90 23T121 17T141 13T176 4" pathLength="1" fill="none" stroke="#7ebfff" strokeWidth="2"/>
-      </svg>
-    </div>
-    <div className="dc-glass dc-caller"><i><Icon name="phone"/></i><div>Jordan Miller<small>Missed call · 9:38 AM</small></div></div>
     <div className="dc-glass dc-outcome"><small><Icon name="calendar"/> Inspection booked</small><strong>Thursday, 9 AM</strong><small>25 Oak Street</small></div>
-    <div className="dc-glass dc-done"><i><Icon name="check"/></i><div>Booking confirmed<small>Sent by SMS</small></div></div>
   </PhonePreview>;
 }
 
@@ -74,39 +69,47 @@ export default function Home() {
   const target = active ? '#demo' : '#preview';
   return <main className="dc" id="top">
     <MotionEffects/>
-    <header>
+    <header><div className="dc-nav">
       <Brand/>
       <nav><a href="#preview">Product</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
-      <div className="dc-actions"><a href="/login">Log in</a><a className="dc-btn" href={active ? target : '#pricing'}>{active ? 'Get early access' : 'View pricing'} <Icon name="arrow"/></a></div>
-    </header>
+      <div className="dc-actions"><ThemeSwitch/><a href="/login">Log in</a><a className="dc-btn" href={active ? target : '#pricing'}>{active ? 'Get early access' : 'View pricing'} <Icon name="arrow"/></a></div>
+    </div></header>
     <section className="dc-hero">
-      <div className="dc-pill"><i/> Early access for roofers</div>
-      <h1>Missed a call?<br/><span>Book the inspection.</span></h1>
-      <p>AutomataFlow texts missed callers, collects roof damage details and books inspections while your crew stays on the job.</p>
+      <div className="dc-intro">
+      <div className="dc-pill"><i/> Early access for roofing teams</div>
+      <h1>Turn missed calls into<br/><span>booked roof inspections.</span></h1>
+      <p>AutomataFlow texts missed callers, collects job details and books inspections while your crew stays on the roof.</p>
       <div className="dc-actions"><a className="dc-btn" href={target}>{active ? 'Get early access' : 'Preview the product'} <Icon name="arrow"/></a><VideoDemo/></div>
+      </div>
       <Preview/>
     </section>
-    <section className="dc-band" id="how-it-works" data-reveal>
-      <small>How it works</small>
-      <h2>From a missed call to a booked visit.</h2>
-      <div className="dc-steps">{steps.map(([icon,title,copy])=><article key={icon}>
-        <Icon name={icon}/><h3>{title}</h3><p>{copy}</p>
-      </article>)}</div>
+    <section className="dc-band dc-split" id="how-it-works">
+      <div data-reveal>
+        <small>How it works</small>
+        <h2>From the first text<br/> to the <em>site visit.</em></h2>
+        <div className="dc-steps">{steps.map(([icon,title,copy],i)=><article key={icon}>
+          <span>0{i+1}</span><div><h3>{title}</h3><p>{copy}</p></div>
+        </article>)}</div>
+      </div>
+      <div className="dc-photo">
+        <div className="dc-receipt"><Icon name="phone"/><div>Active leak reported<small>Team alerted for urgent follow-up</small></div></div>
+      </div>
     </section>
     <section className="dc-band dc-split" id="pricing" data-reveal>
-      <div><small>Early access pricing</small><h2>One plan for your roofing team.</h2><p>Includes two-way texting, lead qualification, urgent alerts, inspection booking and a shared inbox.</p></div>
+      <div><small>Early access pricing</small><h2>One plan for your <em>roofing team.</em></h2><p>Includes two-way texting, lead qualification, urgent alerts, inspection booking and a shared inbox.</p></div>
       <div className="dc-plan">
-        <small>Proposed pilot pricing</small>
+        <small>Proposed subscription</small>
         <div><strong>$297</strong> / month</div>
         <p>$300 one-time setup. Phone and messaging charges may apply. We’ll confirm costs before onboarding.</p>
         {active ? <a className="dc-btn" href="#demo">Request a demo <Icon name="arrow"/></a> : <VideoDemo/>}
       </div>
     </section>
     <section id="faq" className="dc-band dc-split" data-reveal>
-      <div><small>FAQ</small><h2>Common questions</h2></div>
+      <div><small>FAQ</small><h2>Common <em>questions.</em></h2></div>
       <div>{faqs.map(({q,a})=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
     {active && <section id="demo" className="dc-band dc-split"><h2>Book a walkthrough.</h2><DemoRequestForm/></section>}
+    {!active && <section className="dc-end"><h2>See a missed call become <em>a booking.</em></h2><VideoDemo/></section>}
     <footer><Brand/><span>© {new Date().getFullYear()} AutomataFlow AI</span><a href="/login">Operator login</a></footer>
   </main>;
 }

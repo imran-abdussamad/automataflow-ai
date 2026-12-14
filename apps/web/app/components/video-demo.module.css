@@ -12,12 +12,12 @@
   padding: 0;
   border: 0;
   border-radius: 16px;
-  background: #10192b;
-  color: white;
+  background: var(--panel-bg, #11271d);
+  color: var(--ink, white);
 }
 
 .dialog::backdrop {
-  background: rgb(3 7 14 / 80%);
+  background: rgb(4 14 9 / 80%);
 }
 
 :global(html):has(.dialog[open]) {
