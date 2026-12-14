@@ -21,6 +21,23 @@ test('Twilio signature validation accepts the exact URL and complete form parame
   assert.equal(verifyTwilioSignature(token, url + '&changed=1', params, signature), false);
 });
 
+
+test('Twilio signature matches the published HMAC-SHA1 form-webhook example', () => {
+  const url = 'https://example.com/myapp.php?foo=1&bar=2';
+  const params = {
+    Digits: '1234',
+    To: '+18005551212',
+    From: '+14158675310',
+    Caller: '+14158675310',
+    CallSid: 'CA1234567890ABCDE',
+  };
+
+  assert.equal(
+    buildTwilioSignature('12345', url, params),
+    'L/OH5YylLD5NRKLltdqwSvS0BnU=',
+  );
+});
+
 test('both phone routing modes are accepted and validated', () => {
   const routes = parsePhoneRoutes(JSON.stringify([
     {
@@ -130,4 +147,12 @@ test('dedicated-number mode texts only after an unanswered dial callback and ign
 
   await service.handleDialResult({ ...call, CallSid: 'CA-ANSWERED-1', DialCallStatus: 'completed' }, '+15551234567');
   assert.equal(sent.length, 1);
+});
+
+
+test('idempotency store suppresses repeated events during its retention window', () => {
+  const store = new PhoneIdempotencyStore();
+  assert.equal(store.claim('roofer:call-1', 1000), true);
+  assert.equal(store.claim('roofer:call-1', 2000), false);
+  assert.equal(store.claim('roofer:call-1', 1000 + 48 * 60 * 60 * 1000 + 1), true);
 });
