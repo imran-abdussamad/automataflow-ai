@@ -44,7 +44,7 @@ The current free-first conversation engine is deterministic and rules-based; it 
 2. Urgency: an active leak is flagged as emergency; other requests are classified as urgent or routine from the customer's answer.
 3. The full property address.
 
-When those fields are available, the conversation is marked human_handoff with requires_human=true. For non-emergency leads, AutomataFlow checks the configured calendar and offers up to three available inspection times by SMS. The customer replies 1, 2, or 3 to choose a time; AutomataFlow rechecks availability, reserves the slot, creates the calendar event, and sends a confirmation SMS. Offers expire after 24 hours. If no suitable slot is found, the customer is told that the team will contact them and the lead remains in the operator handoff queue. Active leaks classified as emergency bypass automated scheduling and remain prioritised for human follow-up.
+When those fields are available, the conversation is marked human_handoff with requires_human=true. For non-emergency leads, AutomataFlow checks the configured calendar and offers up to three available inspection times by SMS. The customer replies 1, 2, or 3 to choose a time; AutomataFlow rechecks availability, reserves the slot, creates the calendar event, and sends a confirmation SMS. Offers expire after 24 hours. If no suitable slot is found, the customer is told that the team will contact them and the lead remains in the operator handoff queue. Active leaks classified as emergency bypass automated scheduling. Once the property address is collected, AutomataFlow sends an idempotent urgent SMS alert to OWNER_ALERT_PHONE, or to the phone route's forwarding/business number when no override is configured, and keeps the lead prioritised in the operator handoff queue.
 
 The service recognises STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, and QUIT and persists opted_out state. Further application replies and future missed-call text-backs are suppressed while opted out; retryable queued replies are cancelled. START and UNSTOP restore the conversation. HELP/INFO returns basic assistance. Configure and test Twilio's own opt-out handling and sender registration for the countries where messages will be sent; application-level keyword handling does not replace carrier or regulatory compliance.
 
@@ -97,6 +97,7 @@ Use real provisioned E.164 numbers only in a secured production database. Never 
 - BOOKING_START_HOUR — local business opening hour (0–22); defaults to 9.
 - BOOKING_END_HOUR — local business closing hour (1–23); defaults to 17.
 - BOOKING_SLOT_MINUTES — inspection duration in minutes; defaults to 30.
+- OWNER_ALERT_PHONE — optional E.164 mobile number for emergency owner alerts; defaults to the phone route's forward_to or business_number. Use an SMS-capable mobile number.
 - PHONE_PROVIDER_MODE=mock|twilio — defaults to mock. Mock mode does not send real messages.
 - TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN — required for live SMS and webhook signature validation.
 - TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET — optional outbound API credentials; set both or neither.
