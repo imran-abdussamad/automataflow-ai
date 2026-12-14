@@ -59,6 +59,13 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
 
   private async claimMessage(id: string): Promise<OutboxRow | null> {
     const rows = await this.database.transaction(async (transaction) => {
+      await transaction.unsafe(
+        `UPDATE sms_outbox
+         SET status = 'dead_letter', locked_until = NULL,
+             last_error = COALESCE(last_error, 'Worker lease expired after final attempt'),
+             updated_at = NOW()
+         WHERE status = 'processing' AND locked_until < NOW() AND attempts >= 5`,
+      );
       const selected = await transaction.unsafe(
         `SELECT id, to_number, from_number, body, attempts
          FROM sms_outbox
@@ -92,6 +99,13 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
 
   private async claimMessages(limit: number): Promise<OutboxRow[]> {
     return this.database.transaction(async (transaction) => {
+      await transaction.unsafe(
+        `UPDATE sms_outbox
+         SET status = 'dead_letter', locked_until = NULL,
+             last_error = COALESCE(last_error, 'Worker lease expired after final attempt'),
+             updated_at = NOW()
+         WHERE status = 'processing' AND locked_until < NOW() AND attempts >= 5`,
+      );
       const selected = await transaction.unsafe(
         `SELECT id, to_number, from_number, body, attempts
          FROM sms_outbox
