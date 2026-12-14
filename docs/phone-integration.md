@@ -44,7 +44,7 @@ The current free-first conversation engine is deterministic and rules-based; it 
 2. Urgency: an active leak is flagged as emergency; other requests are classified as urgent or routine from the customer's answer.
 3. The full property address.
 
-When those fields are available, the conversation is marked human_handoff with requires_human=true. The customer is told that a team member will contact them to confirm an inspection time. This milestone does not yet notify a human through a dashboard, email, or phone, and it does not book a calendar appointment. The lead handoff queue and Google Calendar booking are later milestones.
+When those fields are available, the conversation is marked human_handoff with requires_human=true. For non-emergency leads, AutomataFlow checks the configured calendar and offers up to three available inspection times by SMS. The customer replies 1, 2, or 3 to choose a time; AutomataFlow rechecks availability, reserves the slot, creates the calendar event, and sends a confirmation SMS. Offers expire after 24 hours. If no suitable slot is found, the customer is told that the team will contact them and the lead remains in the operator handoff queue. Active leaks classified as emergency bypass automated scheduling and remain prioritised for human follow-up.
 
 The service recognises STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, and QUIT and persists opted_out state. Further application replies and future missed-call text-backs are suppressed while opted out; retryable queued replies are cancelled. START and UNSTOP restore the conversation. HELP/INFO returns basic assistance. Configure and test Twilio's own opt-out handling and sender registration for the countries where messages will be sent; application-level keyword handling does not replace carrier or regulatory compliance.
 
@@ -92,6 +92,11 @@ Use real provisioned E.164 numbers only in a secured production database. Never 
 - DATABASE_SSL=true — required for production TLS connections; use false only for local Docker PostgreSQL.
 - DATABASE_POOL_MAX — API connection pool size; defaults to 10.
 - PHONE_OUTBOX_POLL_MS — outbox retry poll interval; defaults to 15000 milliseconds.
+- BOOKING_TIME_ZONE — IANA time zone used for SMS slot offers, for example America/Chicago; defaults to UTC for development. Set the business's actual time zone before live use.
+- BOOKING_WINDOW_DAYS — number of calendar days to search for inspection slots; defaults to 7 (maximum 14).
+- BOOKING_START_HOUR — local business opening hour (0–22); defaults to 9.
+- BOOKING_END_HOUR — local business closing hour (1–23); defaults to 17.
+- BOOKING_SLOT_MINUTES — inspection duration in minutes; defaults to 30.
 - PHONE_PROVIDER_MODE=mock|twilio — defaults to mock. Mock mode does not send real messages.
 - TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN — required for live SMS and webhook signature validation.
 - TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET — optional outbound API credentials; set both or neither.
@@ -172,6 +177,6 @@ The outbox provides durable at-least-once processing, not guaranteed exactly-onc
 - Add delivery reconciliation for ambiguous provider timeouts, monitoring, alerting, rate limits, retention policies, and audit events.
 - Replace the deterministic rules-first conversation engine with a production AI provider and add safe prompt evaluation.
 - Add a human handoff inbox/notification, active-leak alerting, and authenticated tenant administration.
-- Integrate Google Calendar inspection booking, quote follow-up, review requests, and owner reporting.
+- Verify the Google Calendar integration with a real test account, then add quote follow-up, review requests, and owner reporting.
 
 Never expose Twilio credentials in the frontend, logs, screenshots, or repository.
