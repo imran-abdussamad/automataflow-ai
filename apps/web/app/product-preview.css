@@ -16,6 +16,8 @@
   color-scheme: dark;
   --paper: #0c1712;
   --panel-bg: #172a20;
+  --phone-screen: linear-gradient(#15291e, #111a15);
+  --phone-bubble: #283b30;
   --wash: #122219;
   --ink: #f3f6ec;
   --secondary: #b5c5b9;
@@ -40,6 +42,8 @@
   color-scheme: dark;
   --paper: #0c1712;
   --panel-bg: #172a20;
+  --phone-screen: linear-gradient(#15291e, #111a15);
+  --phone-bubble: #283b30;
   --wash: #122219;
   --ink: #f3f6ec;
   --secondary: #b5c5b9;
@@ -140,10 +144,10 @@
 .dc .lp-honeypot { display: none; }
 .dc .lp-form-error { color: var(--ink); }
 .dc-device {
-  color: white; position: relative; display: flex; flex-direction: column; align-items: stretch;
+  color: var(--ink); position: relative; display: flex; flex-direction: column; align-items: stretch;
   margin: auto; width: min(82vw, 318px); aspect-ratio: 10 / 21;
   border: 3px solid #a49c8d; border-radius: 48px;
-  padding: 16px 20px 11px; background: linear-gradient(#15291e,#111a15);
+  padding: 16px 20px 11px; background: var(--phone-screen, var(--panel-bg));
   box-shadow: 0 0 0 2px #302d26,inset 0 0 0 5px #010206,inset 0 0 0 6px #ffffff20,0 22px 40px #32200c45;
 }
 .dc-bar { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; padding: 0 11px; align-items: center; position: relative; }
@@ -151,10 +155,10 @@
 .dc-avatar { width: 54px; height: 54px; margin: 24px auto 10px; }
 .dc-avatar svg { width: 27px; height: 27px; }
 .dc-device small,.dc-glass small { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secondary); }
-.dc-device small { color: #cdc9bd; justify-content: center; font-size: 12px; }
+.dc-device small { justify-content: center; font-size: 12px; }
 .dc-chat { margin: 18px 0; display: grid; gap: 9px; text-align: left; font-size: 14px; line-height: 1.32; }
-.dc-chat span { background: #283b30; border-radius: 16px 16px 16px 4px; max-width: 86%; padding: 9px 13px; }
-.dc-chat span:nth-child(even) { justify-self: end; background: #246442; border-radius: 16px 16px 4px 16px; }
+.dc-chat span { background: var(--phone-bubble, var(--wash)); border-radius: 16px 16px 16px 4px; max-width: 86%; padding: 9px 13px; }
+.dc-chat span:nth-child(even) { justify-self: end; background: #246442; color: white; border-radius: 16px 16px 4px 16px; }
 /* Rounded metal frame, side keys, front camera and SMS composer. */
 .dc-device:before,.dc-device:after {
   content: ''; position: absolute; left: -6px; top: 24%; width: 3px; height: 7%;
@@ -164,11 +168,11 @@
 .dc-device:after { left: auto; right: -6px; top: 30%; height: 12%; box-shadow: none; }
 .dc-bar i:after { content: ''; position: absolute; right: 8px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(#132a55,#080c16); }
 .dc-compose,.dc-compose span { display: flex; align-items: center; gap: 8px; }
-.dc-compose { margin-top: auto; font-size: 13px; color: #c3bdb2; }
-.dc-compose b { background: #393933; border-radius: 50%; width: 30px; line-height: 30px; font-size: 19px; }
-.dc-compose span { flex: 1; justify-content: space-between; border: 1px solid #ffffff38; border-radius: 22px; padding: 4px 5px 4px 12px; }
+.dc-compose { margin-top: auto; font-size: 13px; color: var(--secondary); }
+.dc-compose b { background: var(--phone-bubble, var(--wash)); border-radius: 50%; width: 30px; line-height: 30px; font-size: 19px; }
+.dc-compose span { flex: 1; justify-content: space-between; border: 1px solid var(--rule); border-radius: 22px; padding: 4px 5px 4px 12px; }
 .dc-compose svg { background: #246442; color: white; padding: 3px; border-radius: 50%; transform: rotate(-90deg); width: 24px; height: 24px; }
-.dc-home { width: 40%; height: 4px; border-radius: 4px; background: #e4e8ef; margin: 18px auto 0; }
+.dc-home { width: 40%; height: 4px; border-radius: 4px; background: var(--ink); margin: 18px auto 0; }
 @media (min-width: 390px) {
   .dc-chat { font-size: 15px; gap: 11px; }
 }
@@ -206,10 +210,10 @@
 .dc-motion {
   position: absolute; top: 47px; left: calc(50% + min(41vw, 159px) - 68px);
   display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer;
-  background: transparent; border: 0; border-radius: 50%; color: #c4dccd;
+  background: transparent; border: 0; border-radius: 50%; color: var(--accent);
 }
-.dc-motion:hover { background: #ffffff18; }
-.dc .dc-motion:focus-visible { outline-color: white; }
+.dc-motion:hover { background: var(--rule); }
+.dc .dc-motion:focus-visible { outline-color: var(--ink); }
 .dc-includes { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .dc-includes li { display: flex; align-items: center; gap: 12px; }
 .dc-includes svg { color: var(--accent); flex-shrink: 0; }
