@@ -22,8 +22,8 @@ function classifyDamage(message: string): string | null {
 
 function parseYesNo(message: string): boolean | null {
   const text = message.trim().toLowerCase();
-  if (/^(yes|yeah|yep|correct|it is|water is coming in|actively leaking)[.! ]*$/.test(text)) return true;
-  if (/^(no|nope|not now|it stopped|not currently)[.! ]*$/.test(text)) return false;
+  if (/^(yes|yeah|yep|correct)\\b/.test(text) || /^(water is coming in|actively leaking)[.! ]*$/.test(text)) return true;
+  if (/^(no|nope|not now)\\b/.test(text) || /^(it stopped|not currently)[.! ]*$/.test(text)) return false;
   return null;
 }
 
@@ -81,6 +81,7 @@ export class RoofingSmsConversationService {
         lastQuestion: 'none',
       };
       await this.persistence.updateConversation(state);
+      await this.persistence.cancelPendingReplies(state.id);
       this.logger.log('Customer SMS opt-out recorded');
       return;
     }
@@ -158,6 +159,14 @@ export class RoofingSmsConversationService {
       if (active !== null) {
         next.activeLeak = active;
         next.urgency = active ? 'emergency' : 'urgent';
+        if (active) {
+          next.status = 'human_handoff';
+          next.requiresHuman = true;
+        }
+        if (active) {
+          next.status = 'human_handoff';
+          next.requiresHuman = true;
+        }
       }
     } else if (next.lastQuestion === 'urgency') {
       next.urgency = parseUrgency(message) ?? next.urgency;
