@@ -53,16 +53,16 @@ test('both phone routing modes are accepted and validated', () => {
   ])), /only be assigned to one/);
 });
 
-test('dedicated-number TwiML forwards to the roofer and uses a signed callback endpoint', () => {
+test('dedicated-number TwiML forwards to the roofer and carries its source number in the signed callback URL', () => {
   const xml = buildDialTwiml(
     '+15557654321',
-    'https://api.example.test/api/v1/webhooks/twilio/dial-result',
+    'https://api.example.test/api/v1/webhooks/twilio/dial-result?twilioNumber=%2B15551234567',
   );
 
   assert.match(xml, /<Dial/);
   assert.match(xml, /timeout="20"/);
   assert.match(xml, /answerOnBridge="true"/);
-  assert.match(xml, /https:\/\/api\.example\.test\/api\/v1\/webhooks\/twilio\/dial-result/);
+  assert.match(xml, /twilioNumber=%2B15551234567/);
   assert.match(xml, /\+15557654321/);
 });
 
@@ -124,10 +124,10 @@ test('dedicated-number mode texts only after an unanswered dial callback and ign
   assert.match(incomingXml, /<Dial/);
   assert.equal(sent.length, 0);
 
-  await service.handleDialResult({ ...call, DialCallStatus: 'no-answer' });
-  await service.handleDialResult({ ...call, DialCallStatus: 'no-answer' });
+  await service.handleDialResult({ ...call, To: '+15557654321', DialCallStatus: 'no-answer' }, '+15551234567');
+  await service.handleDialResult({ ...call, To: '+15557654321', DialCallStatus: 'no-answer' }, '+15551234567');
   assert.equal(sent.length, 1);
 
-  await service.handleDialResult({ ...call, CallSid: 'CA-ANSWERED-1', DialCallStatus: 'completed' });
+  await service.handleDialResult({ ...call, CallSid: 'CA-ANSWERED-1', DialCallStatus: 'completed' }, '+15551234567');
   assert.equal(sent.length, 1);
 });
