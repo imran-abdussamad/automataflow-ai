@@ -18,4 +18,46 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
       `CREATE INDEX IF NOT EXISTS sms_outbox_expired_lock_idx ON sms_outbox(locked_until) WHERE status = 'processing'`
     ]
   }
+  {
+    version: '002_sms_conversations',
+    statements: [
+      \`CREATE TABLE IF NOT EXISTS sms_conversations (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        organisation_id UUID NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+        phone_route_id UUID NOT NULL REFERENCES phone_routes(id) ON DELETE RESTRICT,
+        customer_number TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'human_handoff', 'closed', 'opted_out')),
+        damage_type TEXT,
+        urgency TEXT CHECK (urgency IS NULL OR urgency IN ('emergency', 'urgent', 'routine')),
+        active_leak BOOLEAN,
+        property_address TEXT,
+        last_question TEXT NOT NULL DEFAULT 'damage_type' CHECK (last_question IN ('damage_type', 'active_leak', 'urgency', 'property_address', 'none')),
+        requires_human BOOLEAN NOT NULL DEFAULT FALSE,
+        last_message_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        opted_out_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (organisation_id, customer_number),
+        CONSTRAINT sms_conversations_customer_e164 CHECK (customer_number ~ '^\\\\+[1-9][0-9]{7,14}
+)
+      )\`,
+      \`CREATE INDEX IF NOT EXISTS sms_conversations_org_status_idx ON sms_conversations(organisation_id, status, last_message_at DESC)\`,
+      \`CREATE TABLE IF NOT EXISTS sms_messages (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        organisation_id UUID NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+        conversation_id UUID NOT NULL REFERENCES sms_conversations(id) ON DELETE CASCADE,
+        provider_sid TEXT UNIQUE,
+        direction TEXT NOT NULL CHECK (direction IN ('inbound', 'outbound')),
+        body TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('received', 'queued', 'sent', 'failed')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )\`,
+      \`CREATE INDEX IF NOT EXISTS sms_messages_conversation_created_idx ON sms_messages(conversation_id, created_at)\`,
+      \`ALTER TABLE sms_outbox ALTER COLUMN phone_call_id DROP NOT NULL\`,
+      \`ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS conversation_id UUID REFERENCES sms_conversations(id) ON DELETE CASCADE\`,
+      \`ALTER TABLE sms_outbox ADD COLUMN IF NOT EXISTS sms_message_id UUID REFERENCES sms_messages(id) ON DELETE CASCADE\`,
+      \`CREATE INDEX IF NOT EXISTS sms_outbox_conversation_idx ON sms_outbox(conversation_id, created_at DESC)\`
+    ]
+  }
+
 ];
