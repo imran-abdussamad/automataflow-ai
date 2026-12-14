@@ -124,6 +124,33 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     assert.equal(rows[0].handoff_status, 'booked');
     assert.equal(rows[0].requires_human, false);
 
+    const secondInbound = await messages.recordInbound(route, {
+      MessageSid: 'SM-HANDOFF-SECOND-' + randomUUID(),
+      From: '+1667' + suffix,
+      To: twilioNumber,
+      Body: 'I need a roof repair',
+    });
+    await messages.updateConversation({
+      ...secondInbound.conversation,
+      status: 'human_handoff',
+      damageType: 'roof_repair',
+      urgency: 'routine',
+      activeLeak: false,
+      propertyAddress: '7 Other Street, Austin, TX 78701',
+      lastQuestion: 'none',
+      requiresHuman: true,
+    });
+    const secondAvailability = await bookingService.checkAvailability(
+      organisationId,
+      secondInbound.conversation.id,
+      input,
+    );
+    assert.equal(secondAvailability.available, false);
+    await assert.rejects(
+      bookingService.book(organisationId, secondInbound.conversation.id, input),
+      /slot is already reserved/i,
+    );
+
     await assert.rejects(
       bookingService.book(organisationId, conversation.id, input),
       /not awaiting human handoff/i,
