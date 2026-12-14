@@ -8,8 +8,9 @@ All endpoints use the global API prefix:
 
 - POST /api/v1/webhooks/twilio/voice — incoming Twilio Voice webhook.
 - POST /api/v1/webhooks/twilio/dial-result?twilioNumber=E164_NUMBER — TwiML Dial action callback for dedicated-number calls. The callback URL carries the originating Twilio number so routing does not depend on the dial-leg To field.
+- POST /api/v1/webhooks/twilio/sms — inbound customer SMS webhook. It records the message, advances the roofing qualification conversation, and queues a reply when appropriate.
 
-Both endpoints require application/x-www-form-urlencoded requests and validate X-Twilio-Signature against the exact public URL and received form parameters.
+All endpoints require application/x-www-form-urlencoded requests and validate X-Twilio-Signature against the exact public URL and received form parameters.
 
 ## Routing mode A: dedicated AutomataFlow number
 
@@ -32,9 +33,24 @@ The 20-second timeout is a product setting, not a guarantee that voicemail will 
 
 Carrier forwarding codes and behavior vary. Confirm the carrier's conditional-forwarding setup and test that the original caller ID is preserved. If caller ID is withheld or replaced by the business number, the system cannot text the original caller.
 
+## Two-way SMS and roofing lead qualification
+
+Configure the Twilio number's incoming Messages webhook as POST https://YOUR_API_HOST/api/v1/webhooks/twilio/sms. Keep the public URL stable because Twilio signature verification uses the exact request URL. The endpoint accepts MessageSid, From, To, and Body and returns an empty TwiML Response after processing.
+
+Each customer conversation is scoped to an organisation and customer phone number. Inbound MessageSid values are unique, so Twilio webhook retries do not advance the conversation or queue a second reply. Conversation state and inbound/outbound message history are stored in PostgreSQL.
+
+The current free-first conversation engine is deterministic and rules-based; it does not call a paid language model. It asks one question at a time to collect:
+1. The roofing issue: leak, storm damage, missing shingles, roof repair, replacement, or inspection.
+2. Urgency: an active leak is flagged as emergency; other requests are classified as urgent or routine from the customer's answer.
+3. The full property address.
+
+When those fields are available, the conversation is marked human_handoff with requires_human=true. The customer is told that a team member will contact them to confirm an inspection time. This milestone does not yet notify a human through a dashboard, email, or phone, and it does not book a calendar appointment. The lead handoff queue and Google Calendar booking are later milestones.
+
+The service recognises STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, and QUIT and persists opted_out state. Further application replies are suppressed while opted out. START and UNSTOP restore the conversation, and HELP/INFO returns basic assistance. Configure and test Twilio's own opt-out handling and sender registration for the countries where messages will be sent; application-level keyword handling does not replace carrier or regulatory compliance.
+
 ## Database setup
 
-The API applies versioned database migrations at startup. It creates organisations, phone_routes, phone_calls, and sms_outbox. Set DATABASE_URL before starting the API. Production deployments must set DATABASE_SSL=true and use a managed PostgreSQL connection with TLS.
+The API applies versioned database migrations at startup. It creates organisations, phone_routes, phone_calls, sms_outbox, sms_conversations, and sms_messages. Set DATABASE_URL before starting the API. Production deployments must set DATABASE_SSL=true and use a managed PostgreSQL connection with TLS.
 
 Phone routes are provisioned by an operator using SQL until the authenticated tenant settings workflow is built. First create the organisation:
 
@@ -87,7 +103,7 @@ The Twilio number used as sender must support SMS to the destination country. US
 
 ## Persistent SMS outbox
 
-The API inserts a missed-call record and its SMS outbox row in one PostgreSQL transaction. A worker attempts immediate delivery, then polls the outbox for retryable messages. Claims use row locks and SKIP LOCKED so separate API replicas do not process the same pending row concurrently.
+The API inserts a missed-call record and its SMS outbox row in one PostgreSQL transaction. Conversation replies are also persisted in sms_messages and linked to their outbox item. A worker attempts immediate delivery, then polls the outbox for retryable messages. Claims use row locks and SKIP LOCKED so separate API replicas do not process the same pending row concurrently.
 
 Failed messages retry up to five attempts with exponential backoff and then move to dead_letter. Processing leases expire after two minutes so a crashed worker does not permanently strand a row.
 
@@ -109,6 +125,8 @@ The outbox provides durable at-least-once processing, not guaranteed exactly-onc
 - Add tenant authorization and database row-level security for customer-facing reads and writes.
 - Adopt Twilio's official SDK request validator for production webhook signature checks.
 - Add delivery reconciliation for ambiguous provider timeouts, monitoring, alerting, rate limits, retention policies, and audit events.
-- Implement inbound AI SMS conversation, roofing lead qualification, active-leak escalation, inspection booking, quote follow-up, review requests, and owner reporting.
+- Replace the deterministic rules-first conversation engine with a production AI provider and add safe prompt evaluation.
+- Add a human handoff inbox/notification, active-leak alerting, and authenticated tenant administration.
+- Integrate Google Calendar inspection booking, quote follow-up, review requests, and owner reporting.
 
 Never expose Twilio credentials in the frontend, logs, screenshots, or repository.
