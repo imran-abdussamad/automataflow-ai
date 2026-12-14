@@ -30,8 +30,8 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     organisationId = organisations[0].id;
 
     await database.query(
-      \`INSERT INTO phone_routes (organisation_id, twilio_number, mode, forward_to)
-       VALUES ($1, $2, 'dedicated_number', $3)\`,
+      `INSERT INTO phone_routes (organisation_id, twilio_number, mode, forward_to)
+       VALUES ($1, $2, 'dedicated_number', $3)`,
       [organisationId, twilioNumber, '+1777' + suffix],
     );
 
@@ -112,11 +112,11 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     assert.match(sent[0].body, /roof inspection is booked/i);
 
     const rows = await database.query(
-      \`SELECT b.status AS booking_status, b.calendar_event_id,
+      `SELECT b.status AS booking_status, b.calendar_event_id,
               c.handoff_status, c.requires_human
        FROM inspection_bookings b
        JOIN sms_conversations c ON c.id = b.conversation_id
-       WHERE b.id = $1\`,
+       WHERE b.id = $1`,
       [booking.bookingId],
     );
     assert.equal(rows[0].booking_status, 'confirmed');
