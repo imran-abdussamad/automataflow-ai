@@ -1,6 +1,7 @@
 export type PhoneRouteMode = 'dedicated_number' | 'existing_number_forward';
 
 export interface PhoneRoute {
+  id: string;
   organisationId: string;
   twilioNumber: string;
   mode: PhoneRouteMode;
