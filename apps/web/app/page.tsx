@@ -94,16 +94,28 @@ export default function Home() {
         </nav>
       </header>
 
-      <section className="af-hero af-container">
-        <div className="af-hero-copy af-reveal">
-          <div className="af-eyebrow"><span /> THE LEAD RECOVERY SYSTEM FOR ROOFERS</div>
-          <h1>Every missed call is a job that could go to <em>someone else.</em></h1>
-          <p className="af-hero-description">AutomataFlow texts homeowners when you can’t answer, qualifies the roofing enquiry and helps book the inspection — so good leads don’t go cold while your crew is on the job.</p>
-          <div className="af-hero-actions"><a className="af-button" href="#demo">See how it works <Arrow /></a><a className="af-secondary-link" href="#how-it-works"><span>▶</span> Explore the workflow</a></div>
-          <div className="af-hero-foot"><div className="af-avatar-stack"><span>R</span><span>F</span><span>✓</span></div><p><b>Built for busy roofing teams.</b><small>SMS-first · Human-led emergency handoff · Calendar scheduling</small></p></div>
-          <p className="af-response-note">Designed around a sub-60-second response target. Actual delivery depends on carrier and service availability.</p>
+      <section className="af-hero-modern">
+        <div className="af-container af-hero">
+          <div className="af-hero-copy af-reveal">
+            <div className="af-hero-kicker">
+              <div className="af-eyebrow"><span /> THE LEAD RECOVERY SYSTEM FOR ROOFERS</div>
+              <span className="af-hero-live"><i /> BUILT FOR THE MOMENTS YOU CAN’T PICK UP</span>
+            </div>
+            <h1>Missed calls shouldn’t mean <em>missed jobs.</em></h1>
+            <p className="af-hero-description">When your crew can’t answer, AutomataFlow texts back, captures the roof issue, property address and urgency, then helps routine leads book an inspection — while urgent leaks are flagged for your team.</p>
+            <div className="af-hero-actions">
+              <a className="af-button" href="#demo">See how it works <Arrow /></a>
+              <a className="af-secondary-link" href="#how-it-works"><span>▶</span> Explore the workflow</a>
+            </div>
+            <div className="af-hero-trust">
+              <span><i>✓</i> No app for homeowners</span>
+              <span><i>✓</i> Urgent leads go to your team</span>
+              <span><i>✓</i> Made for roofing crews</span>
+            </div>
+            <p className="af-response-note">Designed around a sub-60-second response target. Actual delivery depends on carrier and service availability.</p>
+          </div>
+          <ProductPreview />
         </div>
-        <ProductPreview />
       </section>
 
       <section className="af-proof-strip"><div className="af-container af-proof-inner"><span>ONE FOCUSED WORKFLOW</span><b>Missed call</b><i>→</i><b>Text conversation</b><i>→</i><b>Qualified lead</b><i>→</i><b>Inspection booking</b><span className="af-proof-end">WITHOUT ANOTHER APP FOR HOMEOWNERS</span></div></section>
