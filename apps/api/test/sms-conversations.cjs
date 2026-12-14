@@ -44,7 +44,12 @@ function makeHarness() {
   };
   const outbox = { processById: async (id) => processed.push(id) };
   const bookingSelections = [];
+  const emergencyAlerts = [];
   const bookingCoordinator = {
+    notifyEmergencyOwner: async (_route, conversation, payload) => {
+      emergencyAlerts.push({ conversation: { ...conversation }, payload });
+      return true;
+    },
     offerSlots: async (_route, conversation, payload) => {
       replies.push({
         conversation: { ...conversation },
@@ -65,7 +70,7 @@ function makeHarness() {
   };
   const service = new RoofingSmsConversationService(routes, persistence, outbox, bookingCoordinator);
   return {
-    service, route, replies, processed, cancelled, bookingSelections,
+    service, route, replies, processed, cancelled, bookingSelections, emergencyAlerts,
     get state() { return { ...state }; },
   };
 }
@@ -101,6 +106,9 @@ test('roof leak conversation identifies an active leak, collects address, and ha
   assert.equal(h.state.requiresHuman, true);
   assert.match(h.replies[2].body, /marked this request as urgent/i);
   assert.match(h.replies[2].body, /No inspection time has been booked yet/i);
+  assert.equal(h.emergencyAlerts.length, 1);
+  assert.equal(h.emergencyAlerts[0].payload.From, '+15550001111');
+  assert.equal(h.emergencyAlerts[0].conversation.propertyAddress, '123 Main Street, Austin, TX 78701');
   assert.equal(h.processed.length, 3);
 });
 
