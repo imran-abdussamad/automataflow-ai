@@ -8,8 +8,8 @@ Every missed lead receives a reply in under 60 seconds and is guided towards boo
 
 ## MVP
 
-- Missed-call text-back.
-- Two-way SMS conversation foundation.
+- Missed-call text-back (initial SMS delivery implemented in the phone integration slice).
+- Two-way SMS AI conversation (next milestone).
 - Roofing lead qualification: damage type, address, roof age, and urgency.
 - Priority escalation for active leaks.
 - Google Calendar inspection booking.
