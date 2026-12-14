@@ -34,6 +34,7 @@ export default function DashboardClient() {
   const [items, setItems] = useState<Handoff[]>([]);
   const [selected, setSelected] = useState<Handoff | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [replyDraft, setReplyDraft] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -84,6 +85,32 @@ export default function DashboardClient() {
       setMessages(result.items ?? []);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not load conversation');
+    }
+  }
+
+  async function sendTeamReply() {
+    if (!selected || !replyDraft.trim()) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/dashboard/handoffs/' + selected.id + '/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientMessageId: crypto.randomUUID(),
+          body: replyDraft.trim(),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message ?? 'Could not send team reply');
+      setReplyDraft('');
+      setNotice(result.queued ? 'Your reply was added to the SMS outbox.' : 'This reply was already submitted.');
+      await selectHandoff(selected);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not send team reply');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -228,10 +255,18 @@ export default function DashboardClient() {
             <div className="transcript-heading"><h3>SMS conversation</h3><span>{messages.length} messages</span></div>
             {messages.length === 0 ? <p className="muted">No messages found for this lead.</p> :
               messages.map((message) => <div key={message.id} className={'message ' + message.direction}>
-                <span>{message.direction === 'inbound' ? 'Customer' : 'AutomataFlow'}</span>
+                <span>{message.direction === 'inbound' ? 'Customer' : 'Roofing team / AutomataFlow'}</span>
                 <p>{message.body}</p>
                 <small>{formatDate(message.createdAt)} · {message.status}</small>
               </div>)}
+            <div className="team-reply">
+              <label htmlFor="team-reply">Reply to customer</label>
+              <textarea id="team-reply" rows={3} maxLength={1500} value={replyDraft}
+                onChange={(event) => setReplyDraft(event.target.value)}
+                placeholder="Write a short update or ask the customer a follow-up question…" />
+              <button className="secondary-button" onClick={() => void sendTeamReply()}
+                disabled={busy || !replyDraft.trim()}>Send SMS reply</button>
+            </div>
           </div>
 
           <div className="booking-panel">
