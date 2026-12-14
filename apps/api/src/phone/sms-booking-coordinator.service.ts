@@ -217,7 +217,7 @@ export class SmsBookingCoordinatorService {
       return true;
     }
 
-    if (state.urgency === 'emergency' || !state.requiresHuman) return false;
+    if (state.urgency === 'emergency') return false;
 
     const offers = await this.persistence.getBookingOffers(organisationId, state.id);
     if (!offers) {
