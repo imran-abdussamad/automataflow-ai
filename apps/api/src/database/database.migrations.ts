@@ -38,8 +38,7 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         UNIQUE (organisation_id, customer_number),
-        CONSTRAINT sms_conversations_customer_e164 CHECK (customer_number ~ '^\\+[1-9][0-9]{7,14}
-)
+        CONSTRAINT sms_conversations_customer_e164 CHECK (customer_number ~ '^\\+[1-9][0-9]{7,14}$'),
       )`,
       `CREATE INDEX IF NOT EXISTS sms_conversations_org_status_idx ON sms_conversations(organisation_id, status, last_message_at DESC)`,
       `CREATE TABLE IF NOT EXISTS sms_messages (
