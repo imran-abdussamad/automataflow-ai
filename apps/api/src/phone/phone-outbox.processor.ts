@@ -9,6 +9,7 @@ interface OutboxRow {
   from_number: string;
   body: string;
   attempts: number;
+  sms_message_id: string | null;
 }
 
 @Injectable()
@@ -67,7 +68,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
          WHERE status = 'processing' AND locked_until < NOW() AND attempts >= 5`,
       );
       const selected = await transaction.unsafe(
-        `SELECT id, to_number, from_number, body, attempts
+        `SELECT id, to_number, from_number, body, attempts, sms_message_id
          FROM sms_outbox
          WHERE id = $1
            AND attempts < 5
@@ -107,7 +108,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
          WHERE status = 'processing' AND locked_until < NOW() AND attempts >= 5`,
       );
       const selected = await transaction.unsafe(
-        `SELECT id, to_number, from_number, body, attempts
+        `SELECT id, to_number, from_number, body, attempts, sms_message_id
          FROM sms_outbox
          WHERE attempts < 5
            AND available_at <= NOW()
@@ -162,6 +163,12 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
        WHERE id = $1`,
       [id, result.sid],
     );
+    if (message.sms_message_id) {
+      await this.database.query(
+        `UPDATE sms_messages SET status = 'sent', provider_sid = $2 WHERE id = $1`,
+        [message.sms_message_id, result.sid],
+      );
+    }
   }
 
   private async markFailed(id: string, attempts: number, error: unknown): Promise<void> {
@@ -174,5 +181,11 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
        WHERE id = $1`,
       [id, attempts, message],
     );
+    if (message.sms_message_id) {
+      await this.database.query(
+        `UPDATE sms_messages SET status = CASE WHEN $2 >= 5 THEN 'failed' ELSE 'queued' END WHERE id = $1`,
+        [message.sms_message_id, attempts],
+      );
+    }
   }
 }
