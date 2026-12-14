@@ -22,8 +22,8 @@ function classifyDamage(message: string): string | null {
 
 function parseYesNo(message: string): boolean | null {
   const text = message.trim().toLowerCase();
-  if (/^(yes|yeah|yep|correct)\\b/.test(text) || /^(water is coming in|actively leaking)[.! ]*$/.test(text)) return true;
-  if (/^(no|nope|not now)\\b/.test(text) || /^(it stopped|not currently)[.! ]*$/.test(text)) return false;
+  if (/^(yes|yeah|yep|correct)\b/.test(text) || /^(water is coming in|actively leaking)[.! ]*$/.test(text)) return true;
+  if (/^(no|nope|not now)\b/.test(text) || /^(it stopped|not currently)[.! ]*$/.test(text)) return false;
   return null;
 }
 
