@@ -17,7 +17,7 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
       `CREATE INDEX IF NOT EXISTS sms_outbox_pending_idx ON sms_outbox(available_at, created_at) WHERE status IN ('pending', 'failed')`,
       `CREATE INDEX IF NOT EXISTS sms_outbox_expired_lock_idx ON sms_outbox(locked_until) WHERE status = 'processing'`
     ]
-  }
+  },
   {
     version: '002_sms_conversations',
     statements: [
