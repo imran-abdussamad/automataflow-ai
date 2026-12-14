@@ -1,0 +1,21 @@
+export interface DatabaseMigration {
+  version: string;
+  statements: string[];
+}
+
+export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
+  {
+    version: '001_phone_persistence',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS organisations (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+      `CREATE TABLE IF NOT EXISTS phone_routes (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organisation_id UUID NOT NULL REFERENCES organisations(id) ON DELETE CASCADE, twilio_number TEXT NOT NULL UNIQUE, mode TEXT NOT NULL CHECK (mode IN ('dedicated_number', 'existing_number_forward')), forward_to TEXT, business_number TEXT, enabled BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), CONSTRAINT phone_routes_twilio_number_e164 CHECK (twilio_number ~ '^\\+[1-9][0-9]{7,14}$'), CONSTRAINT phone_routes_forward_to_e164 CHECK (forward_to IS NULL OR forward_to ~ '^\\+[1-9][0-9]{7,14}$'), CONSTRAINT phone_routes_business_number_e164 CHECK (business_number IS NULL OR business_number ~ '^\\+[1-9][0-9]{7,14}$'), CONSTRAINT phone_routes_mode_configuration CHECK ((mode = 'dedicated_number' AND forward_to IS NOT NULL AND business_number IS NULL) OR (mode = 'existing_number_forward' AND business_number IS NOT NULL AND forward_to IS NULL)))`,
+      `CREATE INDEX IF NOT EXISTS phone_routes_organisation_idx ON phone_routes(organisation_id)`,
+      `CREATE TABLE IF NOT EXISTS phone_calls (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organisation_id UUID NOT NULL REFERENCES organisations(id) ON DELETE CASCADE, phone_route_id UUID NOT NULL REFERENCES phone_routes(id) ON DELETE RESTRICT, call_sid TEXT NOT NULL UNIQUE, caller_number TEXT NOT NULL, dialed_number TEXT NOT NULL, route_mode TEXT NOT NULL CHECK (route_mode IN ('dedicated_number', 'existing_number_forward')), status TEXT NOT NULL CHECK (status IN ('ringing', 'completed', 'no-answer', 'busy', 'failed', 'canceled', 'missed')), started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ended_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+      `CREATE INDEX IF NOT EXISTS phone_calls_organisation_created_idx ON phone_calls(organisation_id, created_at DESC)`,
+      `CREATE INDEX IF NOT EXISTS phone_calls_route_status_idx ON phone_calls(phone_route_id, status, created_at DESC)`,
+      `CREATE TABLE IF NOT EXISTS sms_outbox (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), organisation_id UUID NOT NULL REFERENCES organisations(id) ON DELETE CASCADE, phone_call_id UUID NOT NULL REFERENCES phone_calls(id) ON DELETE CASCADE, idempotency_key TEXT NOT NULL UNIQUE, to_number TEXT NOT NULL, from_number TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'processing', 'sent', 'failed', 'dead_letter')), attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0), available_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), locked_until TIMESTAMPTZ, provider_sid TEXT, last_error TEXT, sent_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`,
+      `CREATE INDEX IF NOT EXISTS sms_outbox_pending_idx ON sms_outbox(available_at, created_at) WHERE status IN ('pending', 'failed')`,
+      `CREATE INDEX IF NOT EXISTS sms_outbox_expired_lock_idx ON sms_outbox(locked_until) WHERE status = 'processing'`
+    ]
+  }
+];
