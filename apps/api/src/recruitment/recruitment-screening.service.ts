@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CandidateScreeningInput, CandidateScreeningResult, RecruiterOutcome } from './recruitment.types';
 
@@ -7,7 +8,11 @@ const SKILL_TERMS = [
   'html', 'css', 'tailwind', 'rest api', 'graphql', 'git', 'docker', 'aws',
   'azure', 'gcp', 'n8n', 'make.com', 'zapier', 'openai', 'langchain',
   'prompt engineering', 'machine learning', 'data analysis', 'figma',
-];
+].map((skill) => {
+  // Keep punctuation in names like C# and Node.js, and allow wrapped phrases.
+  const term = skill.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+  return { skill, pattern: new RegExp('(?<![\\p{L}\\p{N}_])' + term + '(?![\\p{L}\\p{N}_])', 'iu') };
+});
 
 @Injectable()
 export class RecruitmentScreeningService {
@@ -15,29 +20,34 @@ export class RecruitmentScreeningService {
   private readonly results = new Map<string, CandidateScreeningResult>();
 
   screen(input: CandidateScreeningInput): CandidateScreeningResult {
-    const cv = input.cvText.toLowerCase();
-    const role = input.jobDescription.toLowerCase();
-    const matchedSkills = SKILL_TERMS.filter((skill) => cv.includes(skill) && role.includes(skill));
-    const requiredSkills = SKILL_TERMS.filter((skill) => role.includes(skill));
-    const missingSkills = requiredSkills.filter((skill) => !cv.includes(skill));
-    const evidence = matchedSkills.map((skill) => {
-      const index = cv.indexOf(skill);
-      const start = Math.max(0, index - 90);
-      const end = Math.min(input.cvText.length, index + skill.length + 110);
-      return input.cvText.slice(start, end).replace(/\\s+/g, ' ').trim();
-    });
-    const experienceSignals = input.cvText.split(/\\r?\\n/)
+    const matchedSkills: string[] = [];
+    const missingSkills: string[] = [];
+    const evidence: string[] = [];
+    for (const { skill, pattern } of SKILL_TERMS) {
+      if (!pattern.test(input.jobDescription)) continue;
+      const match = pattern.exec(input.cvText);
+      if (!match) {
+        missingSkills.push(skill);
+        continue;
+      }
+      matchedSkills.push(skill);
+      const start = Math.max(0, match.index - 90);
+      const end = match.index + match[0].length + 110;
+      evidence.push(input.cvText.slice(start, end).replace(/\s+/g, ' ').trim());
+    }
+    const requiredCount = matchedSkills.length + missingSkills.length;
+    const experienceSignals = input.cvText.split(/\r?\n/)
       .map((line) => line.trim())
-      .filter((line) => /\\b(19|20)\\d{2}\\b|\\b(years? of experience|experience)\\b/i.test(line))
+      .filter((line) => /\b(19|20)\d{2}\b|\b(years? of experience|experience)\b/i.test(line))
       .slice(0, 8);
 
-    const matchScore = requiredSkills.length === 0 ? 0 : Math.round((matchedSkills.length / requiredSkills.length) * 100);
-    const recommendation = requiredSkills.length === 0 || matchedSkills.length === 0
+    const matchScore = requiredCount === 0 ? 0 : Math.round((matchedSkills.length / requiredCount) * 100);
+    const recommendation = matchedSkills.length === 0
       ? 'needs_manual_review'
       : matchScore >= 70 ? 'strong_match' : 'potential_match';
 
     const result: CandidateScreeningResult = {
-      screeningId: crypto.randomUUID(), organisationId: input.organisationId,
+      screeningId: randomUUID(), organisationId: input.organisationId,
       roleTitle: input.roleTitle, candidateName: input.candidateName, candidateEmail: input.candidateEmail,
       matchedSkills, missingSkills, evidence, experienceSignals, matchScore, recommendation,
       humanReviewRequired: true, reviewStatus: 'pending',
