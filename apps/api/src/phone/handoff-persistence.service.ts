@@ -58,7 +58,7 @@ export class HandoffPersistenceService {
       last_message_at: Date | string;
       created_at: Date | string;
     }>(
-      \`SELECT id, customer_number, damage_type, urgency, active_leak,
+      `SELECT id, customer_number, damage_type, urgency, active_leak,
               property_address, handoff_status, last_message_at, created_at
        FROM sms_conversations
        WHERE organisation_id = $1
@@ -67,7 +67,7 @@ export class HandoffPersistenceService {
          AND handoff_status IN ('pending', 'contacted')
        ORDER BY CASE WHEN urgency = 'emergency' THEN 0 WHEN urgency = 'urgent' THEN 1 ELSE 2 END,
                 last_message_at DESC
-       LIMIT 100\`,
+       LIMIT 100`,
       [organisationId],
     );
 
@@ -92,12 +92,12 @@ export class HandoffPersistenceService {
       status: string;
       created_at: Date | string;
     }>(
-      \`SELECT m.id, m.direction, m.body, m.status, m.created_at
+      `SELECT m.id, m.direction, m.body, m.status, m.created_at
        FROM sms_messages m
        INNER JOIN sms_conversations c ON c.id = m.conversation_id
        WHERE c.organisation_id = $1 AND c.id = $2
        ORDER BY m.created_at ASC
-       LIMIT 250\`,
+       LIMIT 250`,
       [organisationId, conversationId],
     );
 
@@ -116,13 +116,13 @@ export class HandoffPersistenceService {
     status: Exclude<HandoffStatus, 'booked'>,
   ): Promise<void> {
     const rows = await this.database.query(
-      \`UPDATE sms_conversations
+      `UPDATE sms_conversations
        SET handoff_status = $3,
            requires_human = CASE WHEN $3 = 'dismissed' THEN FALSE ELSE TRUE END,
            status = CASE WHEN $3 = 'dismissed' THEN 'closed' ELSE 'human_handoff' END,
            updated_at = NOW()
        WHERE id = $1 AND organisation_id = $2 AND status <> 'opted_out'
-       RETURNING id\`,
+       RETURNING id`,
       [conversationId, organisationId, status],
     );
     if (!rows[0]) throw new NotFoundException('Handoff conversation not found');
@@ -142,12 +142,12 @@ export class HandoffPersistenceService {
       requires_human: boolean;
       handoff_status: HandoffStatus;
     }>(
-      \`SELECT id, organisation_id, phone_route_id, customer_number,
+      `SELECT id, organisation_id, phone_route_id, customer_number,
               property_address, damage_type, urgency, active_leak,
               status, requires_human, handoff_status
        FROM sms_conversations
        WHERE id = $1 AND organisation_id = $2
-       LIMIT 1\`,
+       LIMIT 1`,
       [conversationId, organisationId],
     );
     const row = rows[0];
@@ -184,41 +184,41 @@ export class HandoffPersistenceService {
       );
 
       const eligible = await transaction.unsafe(
-        \`SELECT id FROM sms_conversations
+        `SELECT id FROM sms_conversations
          WHERE id = $1 AND organisation_id = $2
            AND status = 'human_handoff'
            AND requires_human = TRUE
            AND handoff_status IN ('pending', 'contacted')
-         FOR UPDATE\`,
+         FOR UPDATE`,
         [context.id, context.organisationId],
       );
       if (!eligible[0]) throw new ConflictException('This lead is no longer awaiting inspection booking');
 
       const existing = await transaction.unsafe(
-        \`SELECT id FROM inspection_bookings
+        `SELECT id FROM inspection_bookings
          WHERE conversation_id = $1 AND status IN ('pending', 'confirmed')
-         LIMIT 1\`,
+         LIMIT 1`,
         [context.id],
       );
       if (existing[0]) throw new ConflictException('This lead already has an active inspection booking');
 
       const overlapping = await transaction.unsafe(
-        \`SELECT id FROM inspection_bookings
+        `SELECT id FROM inspection_bookings
          WHERE organisation_id = $1
            AND status IN ('pending', 'confirmed')
            AND starts_at < $3::timestamptz
            AND ends_at > $2::timestamptz
-         LIMIT 1\`,
+         LIMIT 1`,
         [context.organisationId, startsAt, endsAt],
       );
       if (overlapping[0]) throw new ConflictException('This inspection slot is already reserved');
 
       const inserted = await transaction.unsafe(
-        \`INSERT INTO inspection_bookings (
+        `INSERT INTO inspection_bookings (
           organisation_id, conversation_id, customer_number, property_address,
           damage_type, urgency, starts_at, ends_at, time_zone, status
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
-        RETURNING id\`,
+        RETURNING id`,
         [
           context.organisationId, context.id, context.customerNumber,
           context.propertyAddress, context.damageType, context.urgency,
@@ -244,18 +244,18 @@ export class HandoffPersistenceService {
   ): Promise<void> {
     await this.database.transaction(async (transaction) => {
       const rows = await transaction.unsafe(
-        \`UPDATE inspection_bookings
+        `UPDATE inspection_bookings
          SET status = 'confirmed', calendar_event_id = $3, updated_at = NOW()
          WHERE id = $1 AND organisation_id = $2 AND status = 'pending'
-         RETURNING conversation_id\`,
+         RETURNING conversation_id`,
         [bookingId, organisationId, calendarEventId],
       ) as unknown as Array<{ conversation_id: string }>;
       if (!rows[0]) throw new NotFoundException('Pending inspection booking not found');
 
       await transaction.unsafe(
-        \`UPDATE sms_conversations
+        `UPDATE sms_conversations
          SET handoff_status = 'booked', requires_human = FALSE, updated_at = NOW()
-         WHERE id = $1 AND organisation_id = $2\`,
+         WHERE id = $1 AND organisation_id = $2`,
         [rows[0].conversation_id, organisationId],
       );
     });
@@ -263,9 +263,9 @@ export class HandoffPersistenceService {
 
   async failBooking(organisationId: string, bookingId: string, reason: string): Promise<void> {
     await this.database.query(
-      \`UPDATE inspection_bookings
+      `UPDATE inspection_bookings
        SET status = 'failed', failure_reason = LEFT($3, 500), updated_at = NOW()
-       WHERE id = $1 AND organisation_id = $2 AND status = 'pending'\`,
+       WHERE id = $1 AND organisation_id = $2 AND status = 'pending'`,
       [bookingId, organisationId, reason],
     );
   }
