@@ -1,6 +1,7 @@
 import { demoWebhook } from './demo-config';
 import VideoDemo from './components/video-demo';
 import DemoRequestForm from './components/demo-request-form';
+import PhonePreview from './components/phone-preview';
 import MotionEffects from './components/motion-effects';
 import './product-preview.css';
 const faqs = [
@@ -30,7 +31,7 @@ function Brand() {
 }
 
 function Preview() {
-  return <figure id="preview" aria-label="Example of a missed call followed by an SMS booking">
+  return <PhonePreview>
     <div className="dc-orbit" aria-hidden="true"/>
     <div className="dc-device">
       <div className="dc-bar" aria-hidden="true">9:41<i/><svg width="53" height="12" viewBox="0 0 53 12" fill="currentColor"><path d="M0 11V8h2v3zm4 0V6h2v5zm4 0V4h2v7zm4 0V1h2v10zM17 4q7-6 14 0l-7 8zM35 2h15v9H35zM51 5h2v3h-2z"/></svg></div>
@@ -42,7 +43,10 @@ function Preview() {
         <span>We lost a few shingles in the storm. Can you take a look?</span>
         <span>We can inspect your roof on Thursday at 9 AM. Does that work?</span>
         <span>Yes, Thursday works!</span>
+        <span>Booked! See you Thursday at 9 AM.</span>
       </div>
+      <div className="dc-compose" aria-hidden="true"><b>+</b><span>Text message <Icon name="arrow"/></span></div>
+      <div className="dc-home" aria-hidden="true"/>
     </div>
     <div className="dc-glass dc-chart">
       <small><Icon name="sms"/> Leads recovered</small>
@@ -50,14 +54,13 @@ function Preview() {
       <svg viewBox="0 0 180 60" width="100%" aria-hidden="true">
         <defs><linearGradient id="area" x2="0" y2="1"><stop stopColor="#50abff" stopOpacity=".6"/><stop offset="1" stopColor="#248eff" stopOpacity="0"/></linearGradient></defs>
         <path d="M0 51Q12 49 21 39T41 38T64 30T90 23T121 17T141 13T176 4V60H0Z" fill="url(#area)"/>
-        <path d="M0 51Q12 49 21 39T41 38T64 30T90 23T121 17T141 13T176 4" fill="none" stroke="#7ebfff" strokeWidth="2"/>
+        <path d="M0 51Q12 49 21 39T41 38T64 30T90 23T121 17T141 13T176 4" pathLength="1" fill="none" stroke="#7ebfff" strokeWidth="2"/>
       </svg>
     </div>
     <div className="dc-glass dc-caller"><i><Icon name="phone"/></i><div>Jordan Miller<small>Missed call · 9:38 AM</small></div></div>
     <div className="dc-glass dc-outcome"><small><Icon name="calendar"/> Inspection booked</small><strong>Thursday, 9 AM</strong><small>25 Oak Street</small></div>
     <div className="dc-glass dc-done"><i><Icon name="check"/></i><div>Booking confirmed<small>Sent by SMS</small></div></div>
-    <figcaption>Example lead activity</figcaption>
-  </figure>;
+  </PhonePreview>;
 }
 
 const steps = [
