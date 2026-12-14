@@ -153,4 +153,14 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
        WHERE calendar_event_id IS NOT NULL`
     ]
   }
+,
+  {
+    version: '004_customer_sms_booking_offers',
+    statements: [
+      `ALTER TABLE sms_conversations
+       ADD COLUMN IF NOT EXISTS offered_slots JSONB`,
+      `ALTER TABLE sms_conversations
+       ADD COLUMN IF NOT EXISTS slot_offer_expires_at TIMESTAMPTZ`
+    ]
+  }
 ];
