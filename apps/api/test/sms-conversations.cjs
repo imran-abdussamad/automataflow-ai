@@ -79,7 +79,7 @@ test('roof leak conversation identifies an active leak, collects address, and ha
   assert.equal(h.state.propertyAddress, '123 Main Street, Austin, TX 78701');
   assert.equal(h.state.status, 'human_handoff');
   assert.equal(h.state.requiresHuman, true);
-  assert.match(h.replies[2].body, /marked as urgent/i);
+  assert.match(h.replies[2].body, /marked this request as urgent/i);
   assert.match(h.replies[2].body, /No inspection time has been booked yet/i);
   assert.equal(h.processed.length, 3);
 });
