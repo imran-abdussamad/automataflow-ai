@@ -43,9 +43,29 @@ function makeHarness() {
     },
   };
   const outbox = { processById: async (id) => processed.push(id) };
-  const service = new RoofingSmsConversationService(routes, persistence, outbox);
+  const bookingSelections = [];
+  const bookingCoordinator = {
+    offerSlots: async (_route, conversation, payload) => {
+      replies.push({
+        conversation: { ...conversation },
+        payload,
+        body: 'Thanks. Please choose an inspection time:\\n1) Tue, Dec 15 at 9:00 AM\\n2) Tue, Dec 15 at 12:00 PM\\n3) Tue, Dec 15 at 3:00 PM\\nReply 1, 2, or 3 to book.',
+      });
+      return true;
+    },
+    handleCustomerReply: async (_route, conversation, payload, message) => {
+      bookingSelections.push(message);
+      replies.push({
+        conversation: { ...conversation },
+        payload,
+        body: 'Your inspection time selection is being processed.',
+      });
+      return true;
+    },
+  };
+  const service = new RoofingSmsConversationService(routes, persistence, outbox, bookingCoordinator);
   return {
-    service, route, replies, processed, cancelled,
+    service, route, replies, processed, cancelled, bookingSelections,
     get state() { return { ...state }; },
   };
 }
@@ -98,7 +118,22 @@ test('storm damage conversation collects urgency and property address', async ()
   await h.service.handleInbound(sms('SM-STORM-3', '45 Oak Avenue, Dallas, TX 75201'));
   assert.equal(h.state.status, 'human_handoff');
   assert.equal(h.state.requiresHuman, true);
-  assert.match(h.replies[2].body, /confirm an inspection time/i);
+  assert.match(h.replies[2].body, /choose an inspection time/i);
+  assert.match(h.replies[2].body, /Reply 1, 2, or 3/i);
+});
+
+
+test('qualified non-emergency customer can choose an inspection slot by SMS', async () => {
+  const h = makeHarness();
+
+  await h.service.handleInbound(sms('SM-BOOK-1', 'Storm damage to my roof'));
+  await h.service.handleInbound(sms('SM-BOOK-2', 'I need someone today'));
+  await h.service.handleInbound(sms('SM-BOOK-3', '45 Oak Avenue, Dallas, TX 75201'));
+  assert.match(h.replies[2].body, /choose an inspection time/i);
+
+  await h.service.handleInbound(sms('SM-BOOK-4', '2'));
+  assert.deepEqual(h.bookingSelections, ['2']);
+  assert.match(h.replies[3].body, /selection is being processed/i);
 });
 
 test('STOP records opt-out and subsequent customer messages are not answered', async () => {
