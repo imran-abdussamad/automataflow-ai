@@ -1086,3 +1086,34 @@ html.af-motion-ready [data-reveal].is-visible{opacity:1;transform:translate3d(0,
   .af-sim-call-ringing i{animation:none}
   .af-sim-primary,.af-sim-slot-options button{transition:none}
 }
+
+.af-site section[id] { scroll-margin-top: 90px; }
+.af-site :is(a, button, summary, input):focus-visible { outline: 3px solid #279764; outline-offset: 4px; }
+.af-request-result { display: grid; justify-items: start; gap: 18px; color: #153c2a; }
+.af-request-result h3 { margin: 0; font: 800 24px/1.22 Manrope, sans-serif; letter-spacing: -.8px; }
+.af-request-result p { margin: 0; font-size: 16px; line-height: 1.6; color: #496354; }
+.af-request-result a:not(.af-button) { color: #146541; font-weight: 700; }
+.af-request-result .af-secondary-link { font-size: 14px; }
+.af-demo-panel .lp-demo-form label { font-size: 14px; }
+.af-demo-panel .lp-demo-form input:not([type=checkbox]) { font-size: 16px; }
+.af-demo-panel .lp-demo-form :is(.lp-form-privacy, .lp-consent, .lp-form-message) { font-size: 13px; line-height: 1.55; }
+.af-demo-panel .lp-demo-form .lp-form-error { color: #972619; background: #fff2ee; padding: 12px; border-radius: 8px; }
+.af-site .af-announcement, .af-site .af-announcement a { font-size: 12px; }
+@media (max-width: 760px) {
+  .af-site .af-announcement { justify-content: center; text-align: center; font-size: 11px; }
+  .af-site .af-announcement-pill, .af-site .af-announcement a { display: none; }
+  .af-header .af-nav { display: grid; grid-template-columns: 1fr auto; height: auto; gap: 4px; padding-top: 10px; }
+  .af-header .af-nav-links { display: flex; grid-row: 2; grid-column: 1 / -1; justify-content: space-between; gap: 6px; }
+  .af-header .af-nav-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+  .af-header .af-login { display: none; }
+  .af-header .af-button-nav { min-height: 44px; font-size: 12px; padding-inline: 10px; }
+  .af-site section[id] { scroll-margin-top: 108px; }
+  .af-hero-cunda .af-hero-actions .af-secondary-link { font-size: 14px; min-height: 44px; }
+}
+@media (max-width: 380px) {
+  .af-header .af-brand { font-size: 14px; gap: 5px; }
+  .af-header .af-button-nav svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

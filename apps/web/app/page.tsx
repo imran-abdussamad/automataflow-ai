@@ -1,3 +1,4 @@
+import { demoWebhook } from './demo-config';
 import VideoDemo from './components/video-demo';
 import DemoRequestForm from './components/demo-request-form';
 import MotionEffects from './components/motion-effects';
@@ -86,15 +87,17 @@ function ProductPreview() {
 }
 
 export default function Home() {
+  const active = Boolean(demoWebhook());
+  const target = active ? '#demo' : '#interactive-demo';
   return (
     <main className="af-site">
       <MotionEffects />
-      <div className="af-announcement"><span className="af-announcement-pill">EARLY ACCESS</span><span>We’re onboarding a small group of roofing businesses for our first pilot.</span><a href="#demo">Meet AutomataFlow <Arrow /></a></div>
+      <div className="af-announcement"><span className="af-announcement-pill">EARLY ACCESS</span><span>Explore the roofing pilot. No signup needed.</span><a href="#interactive-demo">Try it <Arrow /></a></div>
       <header className="af-header">
         <nav className="af-nav af-container" aria-label="Main navigation">
           <Brand />
           <div className="af-nav-links"><a href="#product">Product</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
-          <div className="af-nav-actions"><a className="af-login" href="/login">Log in</a><a className="af-button af-button-nav" href="#demo">Book a demo <Arrow /></a></div>
+          <div className="af-nav-actions"><a className="af-login" href="/login">Log in</a><a className="af-button af-button-nav" href={target}>{active ? 'Request demo' : 'Try demo'} <Arrow /></a></div>
         </nav>
       </header>
 
@@ -106,9 +109,9 @@ export default function Home() {
               <span className="af-hero-live"><i /> EARLY ACCESS PILOT</span>
             </div>
             <h1>Turn missed calls into <em>booked roof inspections.</em></h1>
-            <p className="af-hero-description">When your crew is on the roof, AutomataFlow responds to the missed call by text, gathers the job details, flags urgent leaks and helps homeowners book an inspection — without phone tag.</p>
+            <p className="af-hero-description">While your crew is on the roof, AutomataFlow texts missed callers, collects job details and helps homeowners book an inspection. Urgent leaks go straight to your team.</p>
             <div className="af-hero-actions">
-              <a className="af-button" href="#demo">Book a live walkthrough <Arrow /></a>
+              <a className="af-button" href={target}>{active ? 'Request a walkthrough' : 'Try the interactive demo'} <Arrow /></a>
               <VideoDemo />
             </div>
             <div className="af-hero-trust">
@@ -149,21 +152,49 @@ export default function Home() {
       </section>
 
       <section className="af-dashboard-section"><div className="af-container af-dashboard-layout">
-        <div className="af-dashboard-copy" data-reveal="left"><span className="af-eyebrow">YOUR TEAM STAYS IN CONTROL</span><h2>See the lead.<br/><em>Own the next step.</em></h2><p>When a conversation needs a person, your team can review the transcript, see the customer’s details and take over from one operator workspace.</p><ul><li><span>✓</span> Prioritised lead handoffs</li><li><span>✓</span> Conversation history in one place</li><li><span>✓</span> Team replies and manual booking tools</li></ul><a className="af-dark-link" href="#demo">Explore the operator workflow <Arrow /></a></div>
+        <div className="af-dashboard-copy" data-reveal="left"><span className="af-eyebrow">YOUR TEAM STAYS IN CONTROL</span><h2>See the lead.<br/><em>Own the next step.</em></h2><p>When a conversation needs a person, your team can review the transcript, see the customer’s details and take over from one operator workspace.</p><ul><li><span>✓</span> Prioritised lead handoffs</li><li><span>✓</span> Conversation history in one place</li><li><span>✓</span> Team replies and manual booking tools</li></ul><a className="af-dark-link" href="#interactive-demo">Try the homeowner experience <Arrow /></a></div>
         <div className="af-dashboard-art" data-reveal="right"><div className="af-dash-window"><div className="af-dash-top"><span className="af-mini-mark">A</span><b>Lead overview</b><span className="af-dash-date">THIS WEEK⌄</span></div><div className="af-dash-kpis"><div><small>OPEN LEADS</small><b>12</b><span>Needs follow-up</span></div><div><small>INSPECTIONS</small><b>07</b><span>Scheduled</span></div><div><small>URGENT</small><b className="af-kpi-urgent">02</b><span>Human attention</span></div></div><div className="af-dash-table"><div className="af-dash-table-head"><span>RECENT LEADS</span><span>STATUS</span></div><div><span className="af-dash-customer"><i>JM</i><b>Jordan Miller<small>Active roof leak</small></b></span><span className="af-status af-status-urgent">Urgent</span></div><div><span className="af-dash-customer"><i>TS</i><b>Taylor Smith<small>Inspection enquiry</small></b></span><span className="af-status af-status-booked">Booked</span></div><div><span className="af-dash-customer"><i>AW</i><b>Alex Wilson<small>Storm damage</small></b></span><span className="af-status af-status-new">New</span></div></div><div className="af-dash-bottom"><span><i /> Workspace preview</span><span>Lead activity · SMS inbox</span></div></div><div className="af-dash-float"><span>!</span><div><b>Urgent lead needs attention</b><small>Active leak · Owner alert</small></div></div></div>
       </div></section>
 
       <section className="af-emergency-band"><div className="af-container af-emergency-inner" data-reveal><div className="af-emergency-icon">!</div><div><span className="af-eyebrow">WHEN IT’S URGENT, PEOPLE TAKE OVER</span><h2>Active leak? <em>Escalate to your team.</em></h2><p>Emergency reports are flagged and sent to your configured business contact. AutomataFlow does not leave urgent enquiries waiting in a routine booking flow.</p></div><span className="af-emergency-label">HUMAN FOLLOW-UP<br/><b>REQUIRED</b></span></div></section>
 
       <section className="af-section af-container af-pricing-section" id="pricing"><div className="af-section-intro af-reveal"><div><span className="af-eyebrow">CLEAR, SIMPLE PRICING</span><h2>One plan.<br/><em>One important job.</em></h2></div><p>Start with the lead-recovery workflow. No complicated tiers or feature maze. Pilot availability and final terms are confirmed before onboarding.</p></div>
-        <div className="af-price-card" data-reveal><div className="af-price-main"><span className="af-price-kicker">AUTOMATAFLOW AI FOR ROOFING</span><div className="af-price-value"><b>$297</b><span>/ month</span></div><p>Proposed standard subscription for the initial missed-call recovery and inspection booking workflow.</p><a className="af-button" href="#demo">Request early access <Arrow /></a><small>Early-access pilot terms confirmed before onboarding.</small></div><div className="af-price-includes"><div><span>ONE-TIME SETUP</span><b>$300</b><small>Initial phone and workflow configuration.</small></div><div><span>CORE WORKFLOW</span><b>Missed call → inspection</b><small>SMS response, lead qualification, emergency escalation and calendar booking.</small></div><div><span>PHONE & SMS USAGE</span><b>Discussed upfront</b><small>Third-party number, carrier and message charges disclosed before onboarding.</small></div></div></div>
+        <div className="af-price-card" data-reveal><div className="af-price-main"><span className="af-price-kicker">AUTOMATAFLOW AI FOR ROOFING</span><div className="af-price-value"><b>$297</b><span>/ month</span></div><p>Proposed standard subscription for the initial missed-call recovery and inspection booking workflow.</p><a className="af-button" href="#demo">{active ? 'Request early access' : 'Explore pilot options'} <Arrow /></a><small>Early-access pilot terms confirmed before onboarding.</small></div><div className="af-price-includes"><div><span>ONE-TIME SETUP</span><b>$300</b><small>Initial phone and workflow configuration.</small></div><div><span>CORE WORKFLOW</span><b>Missed call → inspection</b><small>SMS response, lead qualification, emergency escalation and calendar booking.</small></div><div><span>PHONE & SMS USAGE</span><b>Discussed upfront</b><small>Third-party number, carrier and message charges disclosed before onboarding.</small></div></div></div>
       </section>
 
       <section className="af-faq-section" id="faq"><div className="af-container af-faq-layout"><div data-reveal="left"><span className="af-eyebrow">QUESTIONS, ANSWERED</span><h2>Good to know<br/><em>before you start.</em></h2><p>We’ll walk through your phone setup, lead flow and calendar during the pilot conversation.</p></div><div className="af-faq-list" data-reveal="right">{faqs.map((item) => <details key={item.q}><summary>{item.q}<span>+</span></summary><p>{item.a}</p></details>)}</div></div></section>
 
-      <section className="af-demo-section" id="demo"><div className="af-container af-demo-layout"><div className="af-demo-copy" data-reveal="left"><span className="af-eyebrow">LET’S TALK ABOUT YOUR LEAD FLOW</span><h2>Make the next missed call <em>the one you recover.</em></h2><p>Tell us a little about your roofing business. We’ll learn how calls are handled today and see whether AutomataFlow is a fit for your early-access pilot.</p><div className="af-demo-assurances"><span>✓ No obligation to buy</span><span>✓ A walkthrough of your current process</span><span>✓ Clear pilot scope before anything goes live</span></div></div><div className="af-demo-panel" data-reveal="right"><div className="af-demo-panel-heading"><div><b>Request a demo</b><small>Share a few details and we’ll be in touch.</small></div><span>01 / 01</span></div><DemoRequestForm /></div></div></section>
+      <section className="af-demo-section" id="demo">
+        <div className="af-container af-demo-layout">
+          <div className="af-demo-copy" data-reveal="left">
+            <span className="af-eyebrow">EARLY ACCESS</span>
+            <h2>See how it fits <em>your roofing business.</em></h2>
+            <p>Compare the pilot with the way your team handles a missed call today.</p>
+            <div className="af-demo-assurances">
+              <span>✓ See what the homeowner receives by text</span>
+              <span>✓ Follow an inspection booking step by step</span>
+              <span>✓ Check when your team needs to step in</span>
+            </div>
+          </div>
+          <div className="af-demo-panel" data-reveal="right">
+            {active ? (
+              <>
+                <div className="af-demo-panel-heading"><div><b>Request a demo</b><small>We’ll email you to arrange a time.</small></div></div>
+                <DemoRequestForm />
+              </>
+            ) : (
+              <div className="af-request-result">
+                <h3>Take a self-guided tour</h3>
+                <p>Live demo requests are paused. Try a simulated call or watch the 64-second walkthrough. No contact details needed.</p>
+                <a className="af-button" href="#interactive-demo">Try the demo <Arrow /></a>
+                <VideoDemo />
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
-      <footer className="af-footer"><div className="af-container"><div className="af-footer-main" data-reveal><Brand /><p>Helping roofing businesses respond to more leads and book the next inspection.</p><div><a href="#product">Product</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/login">Operator login</a></div><a className="af-footer-cta" href="#demo">Let’s talk <Arrow /></a></div><div className="af-footer-bottom"><span>© {new Date().getFullYear()} AutomataFlow AI. Early-access product; features and availability may change during the pilot.</span><span>Made for the people who keep roofs over our heads.</span></div></div></footer>
+      <footer className="af-footer"><div className="af-container"><div className="af-footer-main" data-reveal><Brand /><p>Helping roofing businesses respond to more leads and book the next inspection.</p><div><a href="#product">Product</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/login">Operator login</a></div><a className="af-footer-cta" href={target}>{active ? 'Let’s talk' : 'Try the demo'} <Arrow /></a></div><div className="af-footer-bottom"><span>© {new Date().getFullYear()} AutomataFlow AI. Early-access product; features and availability may change during the pilot.</span><span>Made for the people who keep roofs over our heads.</span></div></div></footer>
     </main>
   );
 }

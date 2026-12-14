@@ -17,9 +17,12 @@ export default function DemoRequestForm() {
     setState('submitting');
     setMessage('');
 
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetch('/api/demo-request', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: data.get('name'),
@@ -30,19 +33,34 @@ export default function DemoRequestForm() {
           consent: data.get('consent') === 'on',
         }),
       });
-      const result = await response.json() as { message?: string };
-      if (!response.ok) throw new Error(result.message || 'We could not submit your request. Please try again.');
+      const result = await response.json().catch(() => null) as { message?: string } | null;
+      if (!response.ok || !result?.message) {
+        setState('error');
+        setMessage(result?.message || 'We couldn’t confirm your request. Your details are still here. Please try again.');
+        return;
+      }
       form.reset();
       setState('success');
-      setMessage('Thanks — your request has been received. We’ll be in touch about the early-access pilot.');
-    } catch (error) {
+    } catch {
       setState('error');
-      setMessage(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
+      setMessage('We couldn’t confirm your request. Check your connection and try again.');
+    } finally {
+      window.clearTimeout(timeout);
     }
   }
 
+  if (state === 'success') {
+    return (
+      <div className="af-request-result" role="status">
+        <h3>Request received</h3>
+        <p>We’ll follow up at your work email to arrange the walkthrough.</p>
+        <a href="#interactive-demo">Try the interactive demo while you wait →</a>
+      </div>
+    );
+  }
+
   return (
-    <form className="lp-demo-form" onSubmit={handleSubmit}>
+    <form method="post" action="/api/demo-request" aria-busy={state === 'submitting'} className="lp-demo-form" onSubmit={handleSubmit}>
       <div className="lp-form-row">
         <label>Full name<input name="name" autoComplete="name" placeholder="Your name" required maxLength={100} /></label>
         <label>Business name<input name="businessName" autoComplete="organization" placeholder="Your roofing company" required maxLength={120} /></label>
@@ -54,7 +72,7 @@ export default function DemoRequestForm() {
       <button className="lp-button lp-form-submit" type="submit" disabled={state === 'submitting'}>
         {state === 'submitting' ? 'Sending request…' : 'Request my demo'} <span>↗</span>
       </button>
-      {message && <p className={state === 'success' ? 'lp-form-message lp-form-success' : 'lp-form-message lp-form-error'} role="status">{message}</p>}
+      {message && <p className="lp-form-message lp-form-error" role="alert">{message}</p>}
       <small className="lp-form-privacy">Your details are used only to respond to this request. Please don’t include customer or sensitive property information.</small>
     </form>
   );
