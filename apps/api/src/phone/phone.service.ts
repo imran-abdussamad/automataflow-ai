@@ -78,7 +78,7 @@ export class PhoneService {
       });
 
       this.logger.log('Missed-call SMS handled for organisation ' + route.organisationId + ' (' + result.status + ')');
-    } catch {
+    } catch (error) {
       this.idempotency.release(idempotencyKey);
       this.logger.error('Missed-call SMS could not be submitted for organisation ' + route.organisationId);
       throw error;
