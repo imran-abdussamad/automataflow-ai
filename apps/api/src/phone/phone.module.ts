@@ -6,6 +6,7 @@ import { DashboardAuthGuard } from './dashboard-auth.guard';
 import { HandoffPersistenceService } from './handoff-persistence.service';
 import { HandoffMessagingService } from './handoff-messaging.service';
 import { InspectionBookingService } from './inspection-booking.service';
+import { SmsBookingCoordinatorService } from './sms-booking-coordinator.service';
 import { CalendarProviderService } from './calendar-provider.service';
 import { PhoneRouteRegistry } from './phone-route.registry';
 import { PhonePersistenceService } from './phone-persistence.service';
@@ -31,6 +32,7 @@ import { TwilioSignatureService } from './twilio-signature.service';
     HandoffPersistenceService,
     HandoffMessagingService,
     InspectionBookingService,
+    SmsBookingCoordinatorService,
     CalendarProviderService,
   ],
 })
