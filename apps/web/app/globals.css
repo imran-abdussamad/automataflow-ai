@@ -915,3 +915,174 @@ html.af-motion-ready [data-reveal].is-visible{opacity:1;transform:translate3d(0,
   .af-demo-panel{padding:19px}
   .af-footer-main{grid-template-columns:1fr auto}
 }
+
+/* Interactive product tour */
+.af-interactive-demo{position:relative;padding:112px 0;background:linear-gradient(180deg,#f7faf6 0%,#edf5ee 100%);border-block:1px solid #e3ece4;scroll-margin-top:85px}
+.af-interactive-heading{max-width:760px;margin:0 auto 48px;text-align:center}
+.af-interactive-heading h2{margin:15px 0 16px;color:#10291d;font:800 clamp(39px,4.6vw,59px)/1.08 Manrope,sans-serif;letter-spacing:-3.2px}
+.af-interactive-heading h2 em{color:#278653;font-style:normal}
+.af-interactive-heading>p{max-width:620px;margin:0 auto;color:#6b7d70;font-size:14px;line-height:1.85}
+.af-simulation-shell{overflow:hidden;border:1px solid #dce8de;border-radius:22px;background:#fff;box-shadow:0 28px 85px #173e2510,0 4px 16px #173e2508}
+.af-simulation-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:19px 25px;background:linear-gradient(110deg,#0b3020,#12462e);color:#fff}
+.af-simulation-brand{display:flex;align-items:center;gap:11px}
+.af-simulation-brand>div{display:flex;flex-direction:column;gap:3px}
+.af-simulation-brand b{font:800 13px Manrope,sans-serif;letter-spacing:-.3px}
+.af-simulation-brand small{color:#a9c8b3;font-size:7px;font-weight:800;letter-spacing:1.15px}
+.af-simulation-brand .af-mini-mark{width:31px;height:31px;border-radius:9px;background:#e3f2e6;color:#155b39;font-size:15px}
+.af-simulation-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #ffffff25;border-radius:999px;background:#ffffff0b;color:#d9eee0;font-size:8px;font-weight:900;letter-spacing:1px}
+.af-simulation-badge i{width:6px;height:6px;border-radius:50%;background:#72dfa0;box-shadow:0 0 0 4px #72dfa01c}
+.af-simulation-layout{display:grid;grid-template-columns:285px minmax(0,1fr);min-height:560px}
+.af-simulation-steps{display:flex;flex-direction:column;gap:8px;padding:27px 20px;background:#f8fbf8;border-right:1px solid #e9f0e9}
+.af-simulation-steps-title{display:flex;justify-content:space-between;gap:8px;margin:0 0 13px;color:#8a9a8e;font-size:8px;font-weight:900;letter-spacing:.9px}
+.af-simulation-steps-title span{color:#4a805d}
+.af-sim-step{display:flex;align-items:center;gap:11px;padding:12px 10px;border:1px solid transparent;border-radius:11px;opacity:.56;transition:background .2s,border-color .2s,opacity .2s}
+.af-sim-step.is-active{opacity:1;border-color:#d6e8d9;background:#edf7ef}
+.af-sim-step.is-complete{opacity:1}
+.af-sim-step-number{display:grid;flex:none;place-items:center;width:29px;height:29px;border:1px solid #dfe9e0;border-radius:9px;background:#fff;color:#718377;font-size:8px;font-weight:900}
+.af-sim-step.is-active .af-sim-step-number,.af-sim-step.is-complete .af-sim-step-number{border-color:#d4e9d9;background:#dff1e3;color:#217348}
+.af-sim-step>span:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.af-sim-step b{color:#2c4434;font-size:10px;font-weight:800}
+.af-sim-step small{color:#8a998e;font-size:8px;line-height:1.4}
+.af-simulation-context{display:flex;align-items:center;gap:10px;margin-top:auto;padding:17px 7px 0;border-top:1px solid #e6eee7}
+.af-context-avatar{display:grid;flex:none;place-items:center;width:34px;height:34px;border-radius:50%;background:#e1f0e4;color:#26734a;font-size:9px;font-weight:900}
+.af-simulation-context>div{display:flex;flex-direction:column;gap:4px}
+.af-simulation-context b{color:#334b39;font-size:10px}
+.af-simulation-context small{color:#8a998e;font-size:8px}
+.af-simulation-stage{min-width:0;padding:26px 30px 30px;background:#fff}
+.af-sim-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid #edf2ed}
+.af-sim-stage-heading>div{display:flex;flex-direction:column;gap:5px}
+.af-sim-stage-heading>div>span{color:#8c9a90;font-size:7px;font-weight:900;letter-spacing:1px}
+.af-sim-stage-heading>div>b{color:#1b3525;font:800 16px Manrope,sans-serif;letter-spacing:-.4px}
+.af-sim-sample-tag{padding:6px 8px;border:1px solid #e4ece5;border-radius:6px;color:#849489;font-size:7px;font-weight:900;letter-spacing:.8px}
+.af-sim-welcome{display:flex;flex-direction:column;align-items:flex-start;max-width:580px;min-height:440px;justify-content:center;margin:auto;padding:24px 10px}
+.af-sim-welcome-icon{display:grid;place-items:center;width:58px;height:58px;margin-bottom:22px;border:1px solid #d9eadc;border-radius:17px;background:linear-gradient(145deg,#eff8f0,#e0f1e4);color:#278653;font-size:27px}
+.af-sim-welcome .af-eyebrow{font-size:8px}
+.af-sim-welcome h3,.af-sim-booked-scene h3{margin:12px 0;color:#153322;font:800 clamp(28px,3vw,38px)/1.12 Manrope,sans-serif;letter-spacing:-1.5px}
+.af-sim-welcome>p,.af-sim-booked-scene>p{max-width:500px;margin:0;color:#708075;font-size:12px;line-height:1.85}
+.af-sim-welcome-facts{display:flex;flex-wrap:wrap;gap:8px;margin:23px 0 25px}
+.af-sim-welcome-facts span{padding:8px 10px;border:1px solid #e3ece4;border-radius:8px;background:#f9fcf9;color:#5e7464;font-size:8px;font-weight:700}
+.af-sim-primary{display:inline-flex;align-items:center;justify-content:center;gap:15px;min-height:46px;padding:0 18px;border:1px solid #155d3a;border-radius:9px;background:linear-gradient(135deg,#17633f,#0d4b30);color:#fff;font:800 11px Manrope,sans-serif;cursor:pointer;box-shadow:0 9px 20px #145c3b1c;transition:transform .2s,box-shadow .2s,background .2s}
+.af-sim-primary:hover{transform:translateY(-2px);background:linear-gradient(135deg,#1d754b,#125a39);box-shadow:0 13px 25px #145c3b26}
+.af-sim-primary span{font-size:17px;line-height:0}
+.af-sim-call-scene{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:440px;text-align:center}
+.af-sim-call-orbit{display:grid;place-items:center;width:112px;height:112px;margin-bottom:22px;border:1px solid #dcebe0;border-radius:50%;background:#f2f8f3;box-shadow:0 0 0 12px #f5faf5,0 0 0 13px #e7f0e8}
+.af-sim-call-orbit span{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;background:#17613e;color:#fff;font-size:27px;box-shadow:0 8px 24px #17613e35}
+.af-sim-call-label{color:#8b9a8e;font-size:8px;font-weight:900;letter-spacing:1.4px}
+.af-sim-call-scene h3{margin:10px 0 5px;color:#1a3424;font:800 26px Manrope;letter-spacing:-.8px}
+.af-sim-call-scene>p{margin:0;color:#829087;font-size:10px}
+.af-sim-call-ringing{display:flex;align-items:center;gap:6px;margin:24px 0;color:#9b6c42;font-size:10px;font-weight:700}
+.af-sim-call-ringing i{width:5px;height:5px;border-radius:50%;background:#e6a35e;animation:af-sim-pulse 1s infinite}
+.af-sim-call-ringing i:nth-child(2){animation-delay:.15s}.af-sim-call-ringing i:nth-child(3){animation-delay:.3s}
+.af-sim-helper{margin-top:13px;color:#99a59b;font-size:8px}
+@keyframes af-sim-pulse{0%,80%,100%{opacity:.35;transform:scale(.8)}40%{opacity:1;transform:scale(1.25)}}
+.af-sim-sms-scene{display:flex;flex-direction:column;justify-content:center;max-width:580px;min-height:440px;margin:auto}
+.af-sim-event{display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid #f0e5dc;border-radius:11px;background:#fffaf6}
+.af-sim-event>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#f8e9df;color:#b36b42;font-size:18px}
+.af-sim-event>div{display:flex;flex:1;flex-direction:column;gap:4px}
+.af-sim-event b{color:#644a3b;font-size:10px}
+.af-sim-event small{color:#9a8476;font-size:8px}
+.af-sim-event em{color:#a98772;font-size:7px;font-style:normal;font-weight:900;letter-spacing:.7px}
+.af-sim-sent-card{margin:19px 0 13px;padding:17px 18px;border:1px solid #dceadf;border-radius:13px;background:linear-gradient(145deg,#f7fcf8,#eef7f0)}
+.af-sim-sent-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.af-sim-sent-head span{color:#698072;font-size:7px;font-weight:900;letter-spacing:.8px}
+.af-sim-sent-head b{color:#2a8753;font-size:7px;letter-spacing:.4px}
+.af-sim-sent-card p{margin:15px 0 11px;color:#304c39;font-size:13px;line-height:1.75}
+.af-sim-sent-card>small{color:#829187;font-size:8px}
+.af-sim-automation-note{display:flex;align-items:center;gap:8px;margin-bottom:24px;color:#6e8073;font-size:9px}
+.af-sim-automation-note span{color:#2c925d;font-size:15px}
+.af-sim-chat-scene{max-width:640px;margin:0 auto}
+.af-sim-phone-top{display:flex;align-items:center;gap:9px;padding:0 0 13px;border-bottom:1px solid #edf2ed}
+.af-sim-phone-back{color:#43845c;font-size:24px;line-height:1}
+.af-sim-phone-top>div{display:flex;flex:1;flex-direction:column;gap:3px}
+.af-sim-phone-top>div b{color:#304637;font-size:10px}
+.af-sim-phone-top>div small{color:#8b998e;font-size:8px}
+.af-sim-phone-more{color:#89988e;font-size:11px}
+.af-sim-chat-messages{display:flex;flex-direction:column;gap:9px;padding:15px 4px 13px}
+.af-sim-chat-time{align-self:center;margin-bottom:3px;color:#9aa69d;font-size:7px;font-weight:800;letter-spacing:.7px}
+.af-sim-bubble{max-width:83%;padding:10px 12px;border-radius:12px;font-size:10px;line-height:1.65}
+.af-sim-bubble.customer{align-self:flex-start;border:1px solid #e8eee8;border-bottom-left-radius:4px;background:#f5f7f5;color:#56675b}
+.af-sim-bubble.agent{align-self:flex-end;border:1px solid #d8eade;border-bottom-right-radius:4px;background:#eaf5ed;color:#315c40}
+.af-sim-chat-foot{display:flex;align-items:center;gap:7px;align-self:flex-end;color:#7b8c80;font-size:8px}
+.af-sim-chat-foot i{width:6px;height:6px;border-radius:50%;background:#3eac70}
+.af-sim-chat-scene>.af-sim-primary{margin-top:7px}
+.af-sim-qualified-scene{max-width:660px;margin:0 auto}
+.af-sim-qualified-banner{display:flex;align-items:center;gap:10px;padding:12px 13px;border:1px solid #dceadf;border-radius:10px;background:#f3faf4}
+.af-sim-qualified-banner>span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#dcefe0;color:#25814f;font-weight:900}
+.af-sim-qualified-banner>div{display:flex;flex:1;flex-direction:column;gap:3px}
+.af-sim-qualified-banner b{color:#2c4a35;font-size:10px}
+.af-sim-qualified-banner small{color:#829087;font-size:8px}
+.af-sim-qualified-banner em{color:#39885a;font-size:7px;font-style:normal;font-weight:900;letter-spacing:.7px}
+.af-sim-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.af-sim-detail-grid>div{display:flex;flex-direction:column;gap:5px;padding:11px 12px;border:1px solid #e9efe9;border-radius:9px;background:#fff}
+.af-sim-detail-grid small{color:#91a095;font-size:7px;font-weight:900;letter-spacing:.7px}
+.af-sim-detail-grid b{color:#344b3a;font-size:9px}
+.af-sim-detail-grid .af-sim-priority{color:#a76c36}
+.af-sim-slot-picker{padding:14px;border:1px solid #e1eae2;border-radius:11px;background:#f9fcf9}
+.af-sim-slot-picker>div:first-child{display:flex;flex-direction:column;gap:4px}
+.af-sim-slot-picker>div:first-child b{color:#304637;font-size:10px}
+.af-sim-slot-picker>div:first-child small{color:#87958a;font-size:8px}
+.af-sim-slot-options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.af-sim-slot-options button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:39px;padding:0 10px;border:1px solid #cfe2d3;border-radius:8px;background:#fff;color:#286644;font-size:9px;font-weight:800;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.af-sim-slot-options button:hover{transform:translateY(-1px);border-color:#8fc5a0;background:#f0f8f1}
+.af-sim-slot-options button span{font-size:14px}
+.af-sim-human-note{margin:11px 1px 0;color:#8c7967;font-size:8px;line-height:1.6}
+.af-sim-booked-scene{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;max-width:570px;min-height:440px;margin:auto;padding:20px 8px}
+.af-sim-success-mark{display:grid;place-items:center;width:58px;height:58px;margin-bottom:19px;border-radius:18px;background:#e1f3e5;color:#278653;font-size:28px;font-weight:700;box-shadow:0 0 0 8px #f2faf3}
+.af-sim-booked-scene .af-eyebrow{font-size:8px}
+.af-sim-booked-scene h3{margin:11px 0}
+.af-sim-confirmation{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:23px 0 14px;padding:15px;border:1px solid #e3ece4;border-radius:12px;background:#fafdfa}
+.af-sim-confirmation>div{display:flex;flex-direction:column;gap:5px}
+.af-sim-confirmation small{color:#92a096;font-size:7px;font-weight:900;letter-spacing:.7px}
+.af-sim-confirmation b{color:#304a37;font-size:10px}
+.af-sim-confirmation .af-sim-confirmed-status{color:#278653}
+.af-sim-final-message{width:100%;margin-bottom:20px;padding:13px 15px;border-left:3px solid #55aa73;border-radius:0 9px 9px 0;background:#eff7f0;color:#55705d;font-size:10px;line-height:1.7}
+.af-simulation-disclaimer{display:flex;align-items:center;gap:8px;padding:13px 22px;border-top:1px solid #edf2ed;background:#fbfdfb;color:#849287;font-size:8px;line-height:1.5}
+.af-simulation-disclaimer span{color:#4b8a61;font-size:12px}
+.af-interactive-footnote{max-width:800px;margin:16px auto 0;text-align:center;color:#89978c;font-size:9px;line-height:1.7}
+@media(max-width:900px){
+  .af-simulation-layout{grid-template-columns:230px minmax(0,1fr)}
+  .af-simulation-steps{padding:23px 13px}
+  .af-simulation-stage{padding:24px 20px}
+  .af-sim-slot-options{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+  .af-interactive-demo{padding:78px 0}
+  .af-interactive-heading{margin-bottom:30px}
+  .af-interactive-heading h2{font-size:38px;letter-spacing:-2px}
+  .af-interactive-heading>p{font-size:12px}
+  .af-simulation-shell{border-radius:16px}
+  .af-simulation-topbar{padding:14px}
+  .af-simulation-brand b{font-size:11px}
+  .af-simulation-brand small{font-size:6px;letter-spacing:.6px}
+  .af-simulation-badge{padding:7px;font-size:6px}
+  .af-simulation-layout{grid-template-columns:1fr;min-height:0}
+  .af-simulation-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:13px 10px;border-right:0;border-bottom:1px solid #e9f0e9}
+  .af-simulation-steps-title{grid-column:1/-1;margin:0 0 5px;font-size:7px}
+  .af-sim-step{flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 3px;text-align:center}
+  .af-sim-step-number{width:25px;height:25px;border-radius:8px;font-size:7px}
+  .af-sim-step>span:last-child{gap:0}
+  .af-sim-step b{font-size:6px;line-height:1.3}
+  .af-sim-step small{display:none}
+  .af-simulation-context{display:none}
+  .af-simulation-stage{padding:19px 14px 22px}
+  .af-sim-stage-heading{margin-bottom:16px}
+  .af-sim-stage-heading>div>b{font-size:13px}
+  .af-sim-sample-tag{font-size:6px}
+  .af-sim-welcome,.af-sim-call-scene,.af-sim-sms-scene,.af-sim-booked-scene{min-height:390px}
+  .af-sim-welcome{padding:14px 2px}
+  .af-sim-welcome h3,.af-sim-booked-scene h3{font-size:29px}
+  .af-sim-welcome>p,.af-sim-booked-scene>p{font-size:11px}
+  .af-sim-bubble{max-width:94%;font-size:9px}
+  .af-sim-detail-grid{gap:7px}
+  .af-sim-detail-grid>div{padding:9px}
+  .af-sim-detail-grid b{font-size:8px}
+  .af-sim-slot-options{grid-template-columns:1fr 1fr}
+  .af-sim-slot-options button{font-size:8px;padding-inline:8px}
+  .af-sim-confirmation{gap:12px;padding:12px}
+  .af-sim-confirmation b{font-size:9px}
+  .af-simulation-disclaimer{align-items:flex-start;padding:12px 14px;font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .af-sim-call-ringing i{animation:none}
+  .af-sim-primary,.af-sim-slot-options button{transition:none}
+}
