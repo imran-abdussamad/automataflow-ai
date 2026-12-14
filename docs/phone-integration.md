@@ -46,7 +46,7 @@ The current free-first conversation engine is deterministic and rules-based; it 
 
 When those fields are available, the conversation is marked human_handoff with requires_human=true. The customer is told that a team member will contact them to confirm an inspection time. This milestone does not yet notify a human through a dashboard, email, or phone, and it does not book a calendar appointment. The lead handoff queue and Google Calendar booking are later milestones.
 
-The service recognises STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, and QUIT and persists opted_out state. Further application replies are suppressed while opted out. START and UNSTOP restore the conversation, and HELP/INFO returns basic assistance. Configure and test Twilio's own opt-out handling and sender registration for the countries where messages will be sent; application-level keyword handling does not replace carrier or regulatory compliance.
+The service recognises STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, and QUIT and persists opted_out state. Further application replies and future missed-call text-backs are suppressed while opted out; retryable queued replies are cancelled. START and UNSTOP restore the conversation. HELP/INFO returns basic assistance. Configure and test Twilio's own opt-out handling and sender registration for the countries where messages will be sent; application-level keyword handling does not replace carrier or regulatory compliance.
 
 ## Database setup
 
