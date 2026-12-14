@@ -614,3 +614,304 @@ html.af-motion-ready [data-reveal].is-visible{opacity:1;transform:translate3d(0,
   html.af-motion-ready [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
   .af-site *, .af-site *:before, .af-site *:after{animation:none!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+
+/* Cunda-inspired visual system: calmer canvas, stronger hierarchy, richer product framing */
+.af-site{background:#f7f9f6;color:#142a1e}
+.af-container{width:min(1240px,calc(100% - 72px))}
+.af-announcement{min-height:42px;background:#e8f3eb;color:#365c45;font-size:10px;letter-spacing:.15px}
+.af-announcement-pill{padding:5px 9px;border-radius:999px;background:#cfe8d6;color:#17603d;font-size:8px}
+.af-header{background:#fbfdf9ed;border-bottom:1px solid #e5ece5}
+.af-nav{height:82px}
+.af-brand{font-size:19px;letter-spacing:-.8px}
+.af-brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#145b3a,#0b3825);box-shadow:0 7px 18px #0b42271c}
+.af-nav-links{gap:32px}
+.af-nav-links a,.af-login{font-size:12px;color:#526459}
+.af-nav-links a:hover,.af-login:hover{color:#16794c}
+.af-button{min-height:52px;padding:0 22px;border-radius:10px;font-size:12px;box-shadow:0 9px 24px #0c4b311e}
+.af-button-nav{min-height:44px;padding-inline:17px}
+.af-hero-modern.af-hero-cunda{position:relative;overflow:hidden;background:linear-gradient(180deg,#f9fcf8 0%,#f4f8f3 70%,#f7f9f6 100%);color:#142a1e;padding:0}
+.af-hero-cunda:before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 12%,#e1f2e5 0%,transparent 48%),radial-gradient(ellipse at 93% 53%,#e9f3eb 0%,transparent 35%);pointer-events:none}
+.af-hero-cunda:after{content:"";position:absolute;z-index:0;width:680px;height:680px;left:50%;top:260px;transform:translateX(-50%);border:1px solid #d4e6d8;border-radius:50%;box-shadow:0 0 0 65px #dcebe01c,0 0 0 130px #dcebe012;pointer-events:none}
+.af-hero-modern .af-hero.af-hero-cunda{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:34px;min-height:0;padding-top:82px;padding-bottom:60px}
+.af-hero-cunda .af-hero-copy{width:100%;max-width:940px;padding:0;text-align:center}
+.af-hero-cunda .af-hero-kicker{align-items:center;gap:14px}
+.af-hero-cunda .af-eyebrow{color:#28764d;font-size:10px;letter-spacing:1.65px}
+.af-hero-cunda .af-eyebrow>span:first-child{background:#3eaa70;box-shadow:0 0 0 5px #3eaa701a}
+.af-hero-cunda .af-hero-live{padding:7px 12px;border:1px solid #d8e8db;border-radius:999px;background:#ffffffb8;color:#587061;font-size:9px;letter-spacing:.9px}
+.af-hero-cunda .af-hero-live i{background:#37a96c;box-shadow:0 0 0 4px #37a96c1c}
+.af-hero-cunda .af-hero h1{max-width:900px;margin:25px auto 18px;color:#10291d;font:800 clamp(48px,6.3vw,82px)/1.035 Manrope,sans-serif;letter-spacing:-5.1px}
+.af-hero-cunda .af-hero h1 em{color:#278653;font-style:normal}
+.af-hero-cunda .af-hero-description{max-width:690px;margin:0 auto;color:#64766a;font-size:16px;line-height:1.85}
+.af-hero-cunda .af-hero-actions{justify-content:center;gap:16px;margin-top:30px}
+.af-hero-cunda .af-button{min-height:55px;padding-inline:23px;border:1px solid #155d3a;border-radius:11px;background:linear-gradient(135deg,#17633f,#0d4b30);color:#fff;font-size:12px;box-shadow:0 12px 28px #145c3b26}
+.af-hero-cunda .af-button:hover{background:linear-gradient(135deg,#1d754b,#125a39);border-color:#125a39;color:#fff}
+.af-hero-cunda .af-secondary-link{color:#385646;font-size:12px;font-weight:700}
+.af-hero-cunda .af-secondary-link>span{width:28px;height:28px;border:1px solid #d2e2d5;border-radius:50%;background:#fff;color:#28764d}
+.af-hero-cunda .af-hero-trust{justify-content:center;gap:12px 23px;margin-top:25px}
+.af-hero-cunda .af-hero-trust span{color:#62776a;font-size:11px}
+.af-hero-cunda .af-hero-trust i{width:17px;height:17px;background:#e0f0e4;color:#24784b;font-size:10px}
+.af-hero-cunda .af-response-note{max-width:560px;margin:14px auto 0;color:#8b9a8e;font-size:9px;line-height:1.6}
+.af-hero-showcase{position:relative;width:100%;max-width:1120px;padding:18px 20px 14px;border:1px solid #dfe9df;border-radius:25px;background:linear-gradient(145deg,#ffffffed,#f0f6f0);box-shadow:0 34px 90px #1d4a2d13,0 5px 20px #1d4a2d08;overflow:visible}
+.af-hero-showcase:before{content:"";position:absolute;z-index:-1;inset:20% 8% -12%;border-radius:50%;background:#b7d9bf55;filter:blur(55px);pointer-events:none}
+.af-showcase-topline{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:2px 5px 15px;color:#87968a;font-size:8px;font-weight:900;letter-spacing:1.05px}
+.af-showcase-topline>span:first-child{display:flex;align-items:center;gap:8px;color:#39724f}
+.af-showcase-topline i{width:7px;height:7px;border-radius:50%;background:#42b678;box-shadow:0 0 0 4px #42b6781a}
+.af-hero-cunda .af-visual{width:100%;min-height:0;padding:8px 0 24px;overflow:visible}
+.af-hero-cunda .af-orbit-one{width:550px;height:550px;right:4%;top:-28px;background:radial-gradient(circle,#e6f2e8 0,#e6f2e8 47%,#d8eadc 47.3%,transparent 48%)}
+.af-hero-cunda .af-orbit-two{width:465px;height:465px;right:calc(4% + 43px);top:14px;border:1px solid #cbded0}
+.af-hero-cunda .af-product-window{width:100%;max-width:1000px;margin:0 auto;border:1px solid #d9e4da;border-radius:17px;background:#fff;box-shadow:0 28px 75px #183d271b,0 4px 14px #183d2709;transform:none}
+.af-hero-cunda .af-window-top{height:56px;padding-inline:19px;background:#fcfdfc}
+.af-hero-cunda .af-window-brand{font-size:11px}
+.af-hero-cunda .af-mini-mark{width:25px;height:25px;border-radius:7px;font-size:12px}
+.af-hero-cunda .af-window-status{font-size:8px}
+.af-hero-cunda .af-window-body{grid-template-columns:155px minmax(230px,.88fr) minmax(340px,1.22fr);min-height:390px}
+.af-hero-cunda .af-sidebar{padding:20px 12px}
+.af-hero-cunda .af-sidebar-label{font-size:7px}
+.af-hero-cunda .af-side-item{height:34px;gap:8px;font-size:8px}
+.af-hero-cunda .af-inbox{padding:19px 14px}
+.af-hero-cunda .af-inbox-heading small{font-size:7px}
+.af-hero-cunda .af-inbox-heading b{font-size:16px}
+.af-hero-cunda .af-filter-pill{font-size:7px}
+.af-hero-cunda .af-inbox-stats{gap:6px;margin:16px 0}
+.af-hero-cunda .af-inbox-stats div{padding:9px 7px;border-radius:7px}
+.af-hero-cunda .af-inbox-stats small{font-size:6px}
+.af-hero-cunda .af-inbox-stats b{font-size:16px}
+.af-hero-cunda .af-lead-row{gap:8px;padding:12px 3px}
+.af-hero-cunda .af-lead-avatar{width:30px;height:30px;font-size:8px}
+.af-hero-cunda .af-lead-meta b{font-size:8px}
+.af-hero-cunda .af-lead-meta small{font-size:7px}
+.af-hero-cunda .af-lead-time{font-size:6px}
+.af-hero-cunda .af-convo-head{height:59px;padding-inline:15px}
+.af-hero-cunda .af-convo-head b{font-size:10px}
+.af-hero-cunda .af-convo-head small{font-size:7px}
+.af-hero-cunda .af-convo-thread{padding:17px 15px;gap:10px}
+.af-hero-cunda .af-thread-time{font-size:7px}
+.af-hero-cunda .af-msg{padding:10px 12px;border-radius:10px;font-size:9px}
+.af-hero-cunda .af-emergency-chip{padding:9px;border-radius:8px}
+.af-hero-cunda .af-emergency-chip b{font-size:8px}
+.af-hero-cunda .af-emergency-chip small{font-size:7px}
+.af-hero-cunda .af-convo-input{margin:0 13px 13px;padding:10px 12px;border-radius:8px;font-size:8px}
+.af-hero-cunda .af-window-foot{padding:10px 17px;font-size:7px}
+.af-hero-cunda .af-float-tag{padding:11px 13px;border-radius:13px;box-shadow:0 15px 38px #173c251c}
+.af-hero-cunda .af-float-tag b{font-size:9px}
+.af-hero-cunda .af-float-tag small{font-size:7px}
+.af-hero-cunda .af-tag-call{top:6px;left:-13px}
+.af-hero-cunda .af-tag-booking{right:-13px;bottom:1px}
+.af-showcase-caption{display:flex;align-items:center;gap:10px;padding:5px 5px 1px;color:#7d8e81;font-size:9px;font-weight:600}
+.af-showcase-caption span{display:grid;place-items:center;width:22px;height:22px;border:1px solid #dce8dd;border-radius:50%;color:#317b50;font-size:7px;font-weight:900}
+.af-proof-strip{background:#fff;border-block:1px solid #e7eee7}
+.af-proof-inner{min-height:90px;gap:18px}
+.af-proof-inner>span{font-size:8px;letter-spacing:1.15px}
+.af-proof-inner b{font-size:11px;color:#304a39}
+.af-proof-inner i{font-size:18px;color:#36a66c}
+.af-section{padding-top:118px;padding-bottom:118px}
+.af-section-intro{gap:80px;margin-bottom:48px}
+.af-section-intro h2,.af-centered-heading h2,.af-dashboard-copy h2,.af-faq-layout h2,.af-demo-copy h2{font-size:clamp(39px,4.4vw,58px);letter-spacing:-3px}
+.af-section-intro>p,.af-centered-heading>p,.af-dashboard-copy>p,.af-faq-layout>div>p,.af-demo-copy>p{font-size:14px;line-height:1.9}
+.af-problem-grid{gap:20px}
+.af-problem-card{min-height:380px;padding:34px;border-radius:22px}
+.af-problem-dark{background:radial-gradient(ellipse at 85% 10%,#28563b 0%,transparent 45%),linear-gradient(145deg,#102d20,#092218)}
+.af-problem-green{background:radial-gradient(ellipse at 90% 0%,#d6eddb 0%,transparent 55%),linear-gradient(145deg,#edf7ef,#e4f1e7);border:1px solid #d8e8db}
+.af-card-overline{font-size:9px;letter-spacing:1.5px}
+.af-problem-illustration{height:125px}
+.af-phone-ring,.af-message-symbol{width:72px;height:72px;font-size:33px}
+.af-problem-card h3{font-size:29px;letter-spacing:-1.2px}
+.af-problem-card p{max-width:450px;font-size:13px;line-height:1.85}
+.af-card-bottom{left:34px;right:34px;bottom:25px;padding-top:16px;font-size:9px}
+.af-workflow-section{padding:112px 0;background:linear-gradient(180deg,#f0f6f0,#f7f9f6);border-block:1px solid #e4ece4}
+.af-centered-heading{max-width:720px;margin-bottom:55px}
+.af-centered-heading>p{margin-top:18px}
+.af-workflow-grid{gap:16px}
+.af-workflow-card{min-height:250px;padding:26px 24px;border:1px solid #e2ebe2;border-radius:18px;box-shadow:0 8px 25px #173e2507}
+.af-workflow-icon{width:46px;height:46px;border-radius:13px;font-size:21px}
+.af-workflow-top>span:last-child{font-size:9px}
+.af-workflow-card h3{margin:31px 0 10px;font-size:16px;letter-spacing:-.3px}
+.af-workflow-card p{font-size:12px;line-height:1.85}
+.af-capability-grid{gap:16px}
+.af-capability-card{min-height:225px;padding:26px;border:1px solid #e3ebe3;border-radius:18px;box-shadow:0 8px 25px #173e2506}
+.af-capability-icon{width:47px;height:47px;border-radius:14px;font-size:21px}
+.af-capability-top>span:last-child{font-size:9px}
+.af-capability-card h3{margin:24px 0 10px;font-size:16px;letter-spacing:-.3px}
+.af-capability-card p{font-size:12px;line-height:1.85}
+.af-dashboard-section{padding:116px 0;background:radial-gradient(ellipse at 80% 10%,#174c33 0%,transparent 44%),linear-gradient(130deg,#09271a,#0d3423 65%,#082317)}
+.af-dashboard-layout{gap:70px}
+.af-dashboard-copy h2{font-size:clamp(40px,4.5vw,59px)}
+.af-dashboard-copy>p{font-size:14px}
+.af-dashboard-copy ul{gap:15px;margin:30px 0}
+.af-dashboard-copy li{font-size:12px}
+.af-dashboard-copy li span{width:22px;height:22px}
+.af-dash-window{padding:20px 21px 14px;border-radius:17px;box-shadow:0 32px 85px #0005}
+.af-dash-top{font-size:11px}
+.af-dash-kpis>div{padding:14px;border-radius:10px}
+.af-dash-kpis small{font-size:7px}
+.af-dash-kpis b{font-size:27px}
+.af-dash-kpis span{font-size:8px}
+.af-dash-table{border-radius:10px}
+.af-dash-table-head,.af-dash-table>div{padding:13px 14px}
+.af-dash-table-head{font-size:7px}
+.af-dash-customer b{font-size:10px}
+.af-dash-customer small{font-size:8px}
+.af-status{font-size:8px}
+.af-emergency-band{background:linear-gradient(100deg,#fff8f2,#fffdf9);border-block:1px solid #f0e4d8}
+.af-emergency-inner{padding-block:36px}
+.af-emergency-inner h2{font-size:26px}
+.af-emergency-inner p{font-size:12px;line-height:1.8}
+.af-pricing-section{padding-top:118px;padding-bottom:118px}
+.af-price-card{border:1px solid #dce8de;border-radius:22px;box-shadow:0 22px 65px #173e250c}
+.af-price-main{padding:45px}
+.af-price-value b{font-size:64px}
+.af-price-main>p{font-size:13px;line-height:1.85}
+.af-price-includes{padding:15px 38px}
+.af-price-includes>div{padding:19px 0}
+.af-price-includes span{font-size:8px}
+.af-price-includes b{font-size:15px}
+.af-price-includes small{font-size:11px}
+.af-faq-section{padding:108px 0;background:#f0f6f0;border-block:1px solid #e3ece3}
+.af-faq-layout{gap:90px}
+.af-faq-list{border-top:1px solid #d7e4d8}
+.af-faq-list details{padding:22px 0;border-bottom:1px solid #d7e4d8}
+.af-faq-list summary{font-size:14px}
+.af-faq-list details p{font-size:12px;line-height:1.85}
+.af-demo-section{padding:112px 0;background:radial-gradient(ellipse at 10% 0%,#17472f 0%,transparent 45%),linear-gradient(130deg,#082419,#0d3423 65%,#082419)}
+.af-demo-layout{gap:80px}
+.af-demo-copy h2{font-size:clamp(41px,4.6vw,60px)}
+.af-demo-copy>p{font-size:14px}
+.af-demo-assurances{gap:15px;margin-top:32px}
+.af-demo-assurances span{font-size:12px}
+.af-demo-panel{padding:34px;border:1px solid #e2ece3;border-radius:20px;box-shadow:0 28px 80px #0003}
+.af-demo-panel-heading b{font-size:20px}
+.af-demo-panel-heading small{font-size:11px}
+.af-demo-panel .lp-demo-form{gap:16px}
+.af-demo-panel .lp-demo-form label{font-size:11px}
+.af-demo-panel .lp-demo-form input:not([type=checkbox]){height:49px;padding-inline:14px;border-radius:9px;font-size:13px}
+.af-demo-panel .lp-form-submit{min-height:50px;border-radius:9px;font-size:12px}
+.af-demo-panel .lp-form-privacy{font-size:9px}
+.af-footer{padding:48px 0 25px;background:#061c12}
+.af-footer-main{gap:35px;padding-bottom:32px}
+.af-footer-main>p{font-size:11px}
+.af-footer-main>div{gap:24px}
+.af-footer-main>div a,.af-footer-cta{font-size:11px}
+.af-footer-bottom{padding-top:20px;font-size:9px}
+@media(max-width:1050px){
+  .af-hero-modern .af-hero.af-hero-cunda{padding-top:70px}
+  .af-hero-cunda .af-window-body{grid-template-columns:125px minmax(190px,.9fr) minmax(280px,1.1fr)}
+  .af-section-intro{gap:45px}
+  .af-dashboard-layout{gap:38px}
+}
+@media(max-width:760px){
+  .af-container{width:calc(100% - 40px)}
+  .af-nav{height:72px}
+  .af-nav-links{display:none}
+  .af-hero-modern .af-hero.af-hero-cunda{gap:24px;padding-top:58px;padding-bottom:45px}
+  .af-hero-cunda .af-hero h1{max-width:680px;font-size:clamp(43px,8.5vw,60px);letter-spacing:-3.4px}
+  .af-hero-cunda .af-hero-description{max-width:590px;font-size:14px}
+  .af-hero-cunda .af-hero-trust{gap:10px 15px}
+  .af-hero-cunda .af-hero-trust span{font-size:9px}
+  .af-hero-showcase{padding:13px 13px 11px;border-radius:19px}
+  .af-showcase-topline{font-size:7px}
+  .af-hero-cunda .af-visual{min-height:0;padding:6px 0 20px}
+  .af-hero-cunda .af-product-window{border-radius:12px}
+  .af-hero-cunda .af-window-body{grid-template-columns:90px minmax(155px,.85fr) minmax(215px,1.15fr);min-height:330px}
+  .af-hero-cunda .af-sidebar{padding:13px 6px}
+  .af-hero-cunda .af-inbox{padding:13px 8px}
+  .af-hero-cunda .af-convo-thread{padding:12px 9px;gap:7px}
+  .af-hero-cunda .af-msg{font-size:7px;padding:8px 9px}
+  .af-hero-cunda .af-float-tag{padding:8px 10px}
+  .af-hero-cunda .af-tag-call{left:-4px;top:3px}
+  .af-hero-cunda .af-tag-booking{right:-4px;bottom:0}
+  .af-showcase-caption{font-size:8px}
+  .af-proof-inner{min-height:80px}
+  .af-section{padding-block:82px}
+  .af-section-intro{grid-template-columns:1fr;gap:15px}
+  .af-problem-card{min-height:340px;padding:27px;border-radius:18px}
+  .af-card-bottom{left:27px;right:27px}
+  .af-workflow-section{padding:82px 0}
+  .af-workflow-card{min-height:210px;padding:21px;border-radius:15px}
+  .af-workflow-card h3{font-size:14px}
+  .af-workflow-card p,.af-capability-card p{font-size:11px}
+  .af-capability-card{min-height:205px;padding:21px;border-radius:15px}
+  .af-capability-card h3{font-size:14px}
+  .af-dashboard-section{padding:82px 0}
+  .af-dashboard-layout{gap:30px}
+  .af-dashboard-copy h2{font-size:42px}
+  .af-dash-window{transform:none}
+  .af-emergency-inner h2{font-size:23px}
+  .af-pricing-section,.af-faq-section,.af-demo-section{padding-block:82px}
+  .af-faq-layout{gap:30px}
+  .af-demo-layout{gap:32px}
+  .af-demo-panel{padding:25px;border-radius:17px}
+}
+@media(max-width:500px){
+  .af-container{width:calc(100% - 30px)}
+  .af-announcement{font-size:7px;gap:6px}
+  .af-announcement a{font-size:7px}
+  .af-nav{height:65px}
+  .af-brand{font-size:15px}
+  .af-brand-mark{width:32px;height:32px}
+  .af-button-nav{min-height:38px;padding-inline:12px;font-size:9px}
+  .af-hero-modern .af-hero.af-hero-cunda{padding-top:45px;padding-bottom:34px;gap:20px}
+  .af-hero-cunda .af-hero-kicker{gap:11px}
+  .af-hero-cunda .af-eyebrow{font-size:8px;letter-spacing:1.15px}
+  .af-hero-cunda .af-hero-live{font-size:7px}
+  .af-hero-cunda .af-hero h1{font-size:clamp(38px,10vw,48px);letter-spacing:-2.6px;margin:20px auto 14px}
+  .af-hero-cunda .af-hero-description{font-size:12px;line-height:1.75}
+  .af-hero-cunda .af-hero-actions{flex-direction:column;gap:13px;margin-top:23px}
+  .af-hero-cunda .af-hero-actions .af-button{width:100%;min-height:49px}
+  .af-hero-cunda .af-secondary-link{font-size:10px}
+  .af-hero-cunda .af-hero-trust{display:grid;grid-template-columns:1fr;justify-content:center;gap:9px;margin-top:20px}
+  .af-hero-cunda .af-hero-trust span{font-size:9px}
+  .af-hero-cunda .af-response-note{font-size:8px}
+  .af-hero-showcase{margin-inline:-2px;padding:10px 8px 9px;border-radius:15px}
+  .af-showcase-topline{font-size:6px;letter-spacing:.6px;padding-bottom:11px}
+  .af-hero-cunda .af-window-top{height:40px;padding-inline:8px}
+  .af-hero-cunda .af-window-brand{font-size:8px}
+  .af-hero-cunda .af-window-status{font-size:6px}
+  .af-hero-cunda .af-window-body{grid-template-columns:0 minmax(105px,.8fr) minmax(145px,1.2fr);min-height:260px}
+  .af-hero-cunda .af-sidebar{display:none}
+  .af-hero-cunda .af-inbox{padding:9px 5px}
+  .af-hero-cunda .af-inbox-heading b{font-size:10px}
+  .af-hero-cunda .af-inbox-stats{gap:3px;margin:9px 0}
+  .af-hero-cunda .af-inbox-stats div{padding:5px 3px}
+  .af-hero-cunda .af-inbox-stats small{font-size:4px}
+  .af-hero-cunda .af-inbox-stats b{font-size:10px}
+  .af-hero-cunda .af-lead-row{gap:4px;padding:7px 1px}
+  .af-hero-cunda .af-lead-avatar{width:19px;height:19px;font-size:5px}
+  .af-hero-cunda .af-lead-meta b{font-size:5px}
+  .af-hero-cunda .af-lead-meta small{font-size:4px}
+  .af-hero-cunda .af-lead-time{font-size:4px}
+  .af-hero-cunda .af-convo-head{height:39px;padding-inline:6px}
+  .af-hero-cunda .af-convo-head b{font-size:7px}
+  .af-hero-cunda .af-convo-head small{font-size:5px}
+  .af-hero-cunda .af-convo-thread{padding:7px 5px;gap:5px}
+  .af-hero-cunda .af-thread-time{font-size:4px}
+  .af-hero-cunda .af-msg{font-size:5px;padding:5px 6px}
+  .af-hero-cunda .af-emergency-chip{padding:4px;gap:4px}
+  .af-hero-cunda .af-emergency-chip b{font-size:5px}
+  .af-hero-cunda .af-emergency-chip small{font-size:4px}
+  .af-hero-cunda .af-convo-input{margin:0 5px 6px;padding:6px;font-size:5px}
+  .af-hero-cunda .af-window-foot{padding:6px 7px;font-size:4px}
+  .af-hero-cunda .af-float-tag{padding:6px 7px;gap:4px}
+  .af-hero-cunda .af-float-tag b{font-size:5px}
+  .af-hero-cunda .af-float-tag small{font-size:4px}
+  .af-hero-cunda .af-tag-call{left:-3px;top:0}
+  .af-hero-cunda .af-tag-booking{right:-3px;bottom:0}
+  .af-showcase-caption{font-size:7px}
+  .af-proof-inner{gap:7px}
+  .af-proof-inner>span{font-size:6px}
+  .af-proof-inner b{font-size:7px}
+  .af-proof-inner i{font-size:12px}
+  .af-problem-grid{grid-template-columns:1fr}
+  .af-problem-card{min-height:305px;padding:23px}
+  .af-problem-card h3{font-size:25px}
+  .af-card-bottom{left:23px;right:23px}
+  .af-workflow-grid,.af-capability-grid{grid-template-columns:1fr}
+  .af-workflow-card,.af-capability-card{min-height:175px}
+  .af-section-intro h2,.af-centered-heading h2,.af-dashboard-copy h2,.af-faq-layout h2,.af-demo-copy h2{font-size:37px;letter-spacing:-2px}
+  .af-dash-window{padding:12px 9px 9px}
+  .af-price-main{padding:28px}
+  .af-price-includes{padding-inline:27px}
+  .af-faq-list summary{font-size:12px}
+  .af-demo-panel{padding:19px}
+  .af-footer-main{grid-template-columns:1fr auto}
+}
