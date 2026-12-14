@@ -28,3 +28,11 @@ The webhook receives `name`, `businessName`, `email`, `phone`, `consent`, `sourc
 - The under-60-second response is described as a target, not a guaranteed SLA. Verify end-to-end timing with the live phone provider before making a stronger claim.
 - Emergency alerts are described as a prompt for human follow-up, not an emergency response service.
 - Add a privacy policy, terms, verified business contact details, and appropriate anti-spam/rate-limiting controls before publicly advertising the page at scale.
+
+## Visual design
+
+The public homepage uses an original, Cunda-inspired SaaS visual direction: clean editorial typography, a restrained forest-green/mint palette, generous spacing, structured product mockups, feature cards, and subtle hover/reveal motion. It does not reuse Cunda's source code, assets, logos, or proprietary components.
+
+The hero and dashboard panels are illustrative UI mockups, not screenshots of live customer data. No customer logos, testimonials, performance statistics, or unverified integrations are presented as proof.
+
+The marketing page is mobile-responsive and respects `prefers-reduced-motion`. The existing operator dashboard routes and demo-request form/API integration are retained.
