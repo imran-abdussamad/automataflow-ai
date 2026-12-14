@@ -26,8 +26,11 @@ export class PhonePersistenceService {
   }
 
   async recordDialOutcome(route: PhoneRoute, payload: TwilioVoicePayload): Promise<void> {
-    const status = payload.DialCallStatus ?? 'failed';
-    const endedAt = ['completed', 'no-answer', 'busy', 'failed', 'canceled'].includes(status);
+    const receivedStatus = payload.DialCallStatus ?? 'unknown';
+    const status = ['completed', 'no-answer', 'busy', 'failed', 'canceled'].includes(receivedStatus)
+      ? receivedStatus
+      : 'unknown';
+    const endedAt = status !== 'ringing';
 
     await this.database.query(
       `INSERT INTO phone_calls (
