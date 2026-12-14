@@ -11,8 +11,8 @@ Every missed lead receives a reply in under 60 seconds and is guided towards boo
 - Missed-call text-back (initial SMS delivery and persistent outbox implemented).
 - Two-way inbound/outbound SMS conversations with PostgreSQL history and duplicate-webhook protection.
 - Rules-first roofing lead qualification: damage type, urgency, active leak, and property address.
-- Human-handoff flag for qualified leads and active leaks; notifications and calendar booking are next milestones.
-- Google Calendar inspection booking.
+- Protected operator dashboard for human handoff, conversation review, lead status, and inspection booking.
+- Google Calendar free/busy checks, event creation, internal overlap protection, and SMS booking confirmation (mock calendar by default).
 - Quote follow-up sequences that stop when the customer replies.
 - Review request after a job is marked complete.
 - Weekly owner summary: leads, response time, and booked inspections.
@@ -31,7 +31,9 @@ Both modes use the same verified webhook and recovery service. Phone routes, cal
 - Web: Next.js, React, TypeScript.
 - API: NestJS, TypeScript.
 - Phone: Twilio Voice and inbound/outbound Messaging webhooks and API.
-- Database: PostgreSQL with startup migrations and a durable SMS outbox.
+- Database: PostgreSQL with startup migrations, handoff queue, inspection bookings, and a durable SMS outbox.
+- Calendar: Google Calendar API adapter with mock mode for free testing.
+- Dashboard: Next.js operator workspace with an HTTP-only signed session cookie and server-side API proxy.
 - Automation: self-hosted n8n Community Edition.
 - Conversation engine: deterministic, rules-first qualification for free local testing; a production LLM provider is not connected yet.
 
@@ -47,9 +49,9 @@ The phone workflow defaults to mock mode and does not send real calls or SMS unt
 - Use explicit customer consent, opt-out handling, and applicable messaging/telephony compliance.
 - Database migrations run on API startup. Production requires DATABASE_URL and DATABASE_SSL=true.
 - The outbox persists messages before delivery, uses row locks to coordinate API instances, and retries failed deliveries with bounded backoff. Ambiguous provider timeouts can still produce an at-least-once delivery risk; reconcile provider status before claiming exactly-once SMS delivery.
-- Phone-route provisioning is currently an operator SQL task; authenticated tenant administration is a later milestone.
+- Phone-route provisioning is currently an operator SQL task. The dashboard is protected by a single-operator password/session and API token for the pilot; per-user accounts, per-tenant API keys, roles, and tenant self-service are not implemented.
 - Add authentication, tenant authorization, database row-level security, rate limits, monitoring, audit logging, retention policies, and security review before onboarding real businesses.
 
 ## Project status
 
-The active product direction is roofing lead recovery. Both phone routing modes, PostgreSQL call and SMS persistence, durable outbound delivery, inbound SMS conversations, customer opt-out handling, and rules-first roofing qualification are implemented. Human notifications, production LLM integration, Google Calendar booking, quote follow-up, reviews, and owner reporting remain subsequent milestones.
+The active product direction is roofing lead recovery. Both phone routing modes, PostgreSQL call and SMS persistence, durable outbound delivery, inbound SMS conversations, customer opt-out handling, rules-first roofing qualification, protected human handoff dashboard, and mock/Google Calendar inspection booking are implemented. Production LLM integration, multi-tenant calendar OAuth, quote follow-up, review requests, and owner reporting remain subsequent milestones.
