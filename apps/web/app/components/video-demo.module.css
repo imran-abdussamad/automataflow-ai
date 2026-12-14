@@ -12,12 +12,12 @@
   padding: 0;
   border: 0;
   border-radius: 16px;
-  background: #10291f;
+  background: #10192b;
   color: white;
 }
 
 .dialog::backdrop {
-  background: rgb(4 16 11 / 80%);
+  background: rgb(3 7 14 / 80%);
 }
 
 :global(html):has(.dialog[open]) {
@@ -49,3 +49,4 @@
   aspect-ratio: 16 / 9;
   background: black;
 }
+

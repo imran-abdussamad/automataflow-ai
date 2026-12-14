@@ -28,7 +28,7 @@ export default function VideoDemo() {
   return (
     <>
       <button type="button" className={`af-secondary-link ${styles.trigger}`} aria-haspopup="dialog" onClick={openDemo}>
-        <span aria-hidden="true">▶</span> See how it works
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2v12l10-6z"/></svg> See how it works
       </button>
       <dialog
         ref={dialog}
@@ -48,3 +48,4 @@ export default function VideoDemo() {
     </>
   );
 }
+

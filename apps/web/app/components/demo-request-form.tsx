@@ -54,7 +54,7 @@ export default function DemoRequestForm() {
       <div className="af-request-result" role="status">
         <h3>Request received</h3>
         <p>We’ll follow up at your work email to arrange the walkthrough.</p>
-        <a href="#preview">Preview the lead inbox →</a>
+        <a href="#preview">Preview the SMS conversation →</a>
       </div>
     );
   }
