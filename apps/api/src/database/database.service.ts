@@ -9,7 +9,7 @@ import postgres from 'postgres';
 import { DATABASE_MIGRATIONS } from './database.migrations';
 
 type QueryExecutor = {
-  unsafe(query: string, parameters?: unknown[]): Promise<Array<Record<string, unknown>>>;
+  unsafe(query: string, parameters?: unknown[]): Promise<unknown[]>;
 };
 
 @Injectable()
@@ -41,7 +41,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       idle_timeout: 20,
       connect_timeout: 10,
       ssl: process.env.DATABASE_SSL === 'true' ? 'require' : false,
-      application_name: 'automataflow-api',
     });
 
     try {
@@ -78,7 +77,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       throw new ServiceUnavailableException('PostgreSQL is not configured for this API instance');
     }
 
-    return this.client.begin(async (transaction) => callback(transaction as unknown as QueryExecutor));
+    return this.client.begin(async (transaction) => callback(transaction as unknown as QueryExecutor)) as unknown as Promise<T>;
   }
 
   private async runMigrations(): Promise<void> {
