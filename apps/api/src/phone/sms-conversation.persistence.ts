@@ -12,52 +12,6 @@ interface ConversationRow {
   property_address: string | null;
   last_question: SmsConversationState['lastQuestion'];
   requires_human: boolean;
-
-  async enqueueBookingConfirmation(
-    route: PhoneRoute,
-    conversationId: string,
-    bookingId: string,
-    customerNumber: string,
-    body: string,
-  ): Promise<string | null> {
-    return this.database.transaction(async (transaction) => {
-      const messages = await transaction.unsafe(
-        \`INSERT INTO sms_messages (
-          organisation_id, conversation_id, direction, body, status
-        ) VALUES ($1, $2, 'outbound', $3, 'queued')
-        RETURNING id\`,
-        [route.organisationId, conversationId, body],
-      ) as unknown as InsertedRow[];
-
-      const messageId = messages[0]?.id;
-      if (!messageId) throw new Error('Could not persist inspection booking confirmation');
-
-      const outbox = await transaction.unsafe(
-        \`INSERT INTO sms_outbox (
-          organisation_id, phone_call_id, conversation_id, sms_message_id,
-          idempotency_key, to_number, from_number, body
-        ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)
-        ON CONFLICT (idempotency_key) DO NOTHING
-        RETURNING id\`,
-        [
-          route.organisationId,
-          conversationId,
-          messageId,
-          route.organisationId + ':booking:' + bookingId + ':confirmation',
-          customerNumber,
-          route.twilioNumber,
-          body,
-        ],
-      ) as unknown as InsertedRow[];
-
-      if (!outbox[0]) {
-        await transaction.unsafe('DELETE FROM sms_messages WHERE id = $1', [messageId]);
-        return null;
-      }
-      return outbox[0].id;
-    });
-  }
-
 }
 
 interface InsertedRow {
@@ -148,7 +102,6 @@ export class SmsConversationPersistenceService {
     );
   }
 
-
   async cancelPendingReplies(conversationId: string): Promise<void> {
     await this.database.query(
       `WITH cancelled AS (
@@ -210,6 +163,51 @@ export class SmsConversationPersistenceService {
         return null;
       }
 
+      return outbox[0].id;
+    });
+  }
+
+  async enqueueBookingConfirmation(
+    route: PhoneRoute,
+    conversationId: string,
+    bookingId: string,
+    customerNumber: string,
+    body: string,
+  ): Promise<string | null> {
+    return this.database.transaction(async (transaction) => {
+      const messages = await transaction.unsafe(
+        `INSERT INTO sms_messages (
+          organisation_id, conversation_id, direction, body, status
+        ) VALUES ($1, $2, 'outbound', $3, 'queued')
+        RETURNING id`,
+        [route.organisationId, conversationId, body],
+      ) as unknown as InsertedRow[];
+
+      const messageId = messages[0]?.id;
+      if (!messageId) throw new Error('Could not persist inspection booking confirmation');
+
+      const outbox = await transaction.unsafe(
+        `INSERT INTO sms_outbox (
+          organisation_id, phone_call_id, conversation_id, sms_message_id,
+          idempotency_key, to_number, from_number, body
+        ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (idempotency_key) DO NOTHING
+        RETURNING id`,
+        [
+          route.organisationId,
+          conversationId,
+          messageId,
+          route.organisationId + ':booking:' + bookingId + ':confirmation',
+          customerNumber,
+          route.twilioNumber,
+          body,
+        ],
+      ) as unknown as InsertedRow[];
+
+      if (!outbox[0]) {
+        await transaction.unsafe('DELETE FROM sms_messages WHERE id = $1', [messageId]);
+        return null;
+      }
       return outbox[0].id;
     });
   }
