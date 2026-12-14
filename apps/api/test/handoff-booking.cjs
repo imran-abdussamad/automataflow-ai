@@ -8,6 +8,7 @@ const { SmsConversationPersistenceService } = require('../dist/phone/sms-convers
 const { HandoffPersistenceService } = require('../dist/phone/handoff-persistence.service');
 const { CalendarProviderService } = require('../dist/phone/calendar-provider.service');
 const { InspectionBookingService } = require('../dist/phone/inspection-booking.service');
+const { HandoffMessagingService } = require('../dist/phone/handoff-messaging.service');
 const { PhoneOutboxProcessor } = require('../dist/phone/phone-outbox.processor');
 
 test('PostgreSQL handoff queue books an inspection in mock calendar and queues confirmation SMS', {
@@ -66,10 +67,6 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     assert.equal(queue[0].urgency, 'urgent');
     assert.equal(queue[0].propertyAddress, conversation.propertyAddress);
 
-    const transcript = await handoffs.listMessages(organisationId, conversation.id);
-    assert.equal(transcript.length, 1);
-    assert.equal(transcript[0].direction, 'inbound');
-
     const sent = [];
     const outbox = new PhoneOutboxProcessor(database, {
       sendSms: async (input) => {
@@ -77,6 +74,26 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
         return { sid: 'SM-BOOKING-' + randomUUID(), status: 'accepted', simulated: false };
       },
     });
+
+    const teamMessaging = new HandoffMessagingService(handoffs, routes, messages, outbox);
+    const clientMessageId = randomUUID();
+    const reply = await teamMessaging.sendReply(organisationId, conversation.id, {
+      clientMessageId,
+      body: 'Thanks for the details. Our roofing team is reviewing your request.',
+    });
+    assert.equal(reply.queued, true);
+    const duplicateReply = await teamMessaging.sendReply(organisationId, conversation.id, {
+      clientMessageId,
+      body: 'This duplicate should not send.',
+    });
+    assert.equal(duplicateReply.duplicate, true);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].body, /roofing team is reviewing/i);
+
+    const transcript = await handoffs.listMessages(organisationId, conversation.id);
+    assert.equal(transcript.length, 2);
+    assert.equal(transcript[0].direction, 'inbound');
+    assert.equal(transcript[1].direction, 'outbound');
 
     const bookingService = new InspectionBookingService(
       handoffs,
@@ -107,9 +124,9 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     assert.equal(booking.status, 'confirmed');
     assert.equal(booking.providerMode, 'mock');
     assert.equal(booking.confirmationQueued, true);
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].to, callerNumber);
-    assert.match(sent[0].body, /roof inspection is booked/i);
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].to, callerNumber);
+    assert.match(sent[1].body, /roof inspection is booked/i);
 
     const rows = await database.query(
       `SELECT b.status AS booking_status, b.calendar_event_id,
