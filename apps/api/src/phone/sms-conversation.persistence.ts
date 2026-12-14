@@ -1,0 +1,149 @@
+import { Injectable } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { PhoneRoute } from './phone.types';
+import { InboundSmsResult, SmsConversationState, TwilioInboundSmsPayload } from './sms-conversation.types';
+
+interface ConversationRow {
+  id: string;
+  status: SmsConversationState['status'];
+  damage_type: string | null;
+  urgency: SmsConversationState['urgency'];
+  active_leak: boolean | null;
+  property_address: string | null;
+  last_question: SmsConversationState['lastQuestion'];
+  requires_human: boolean;
+}
+
+interface InsertedRow {
+  id: string;
+}
+
+function mapConversation(row: ConversationRow): SmsConversationState {
+  return {
+    id: row.id,
+    status: row.status,
+    damageType: row.damage_type,
+    urgency: row.urgency,
+    activeLeak: row.active_leak,
+    propertyAddress: row.property_address,
+    lastQuestion: row.last_question,
+    requiresHuman: row.requires_human,
+  };
+}
+
+@Injectable()
+export class SmsConversationPersistenceService {
+  constructor(private readonly database: DatabaseService) {}
+
+  async recordInbound(
+    route: PhoneRoute,
+    payload: TwilioInboundSmsPayload,
+  ): Promise<InboundSmsResult> {
+    return this.database.transaction(async (transaction) => {
+      const conversations = await transaction.unsafe(
+        \`INSERT INTO sms_conversations (
+          organisation_id, phone_route_id, customer_number
+        ) VALUES ($1, $2, $3)
+        ON CONFLICT (organisation_id, customer_number) DO UPDATE
+          SET phone_route_id = EXCLUDED.phone_route_id,
+              last_message_at = NOW(),
+              updated_at = NOW()
+        RETURNING id, status, damage_type, urgency, active_leak,
+                  property_address, last_question, requires_human\`,
+        [route.organisationId, route.id, payload.From],
+      ) as unknown as ConversationRow[];
+
+      const row = conversations[0];
+      if (!row) throw new Error('Could not create or load SMS conversation');
+
+      const inserted = await transaction.unsafe(
+        \`INSERT INTO sms_messages (
+          organisation_id, conversation_id, provider_sid,
+          direction, body, status
+        ) VALUES ($1, $2, $3, 'inbound', $4, 'received')
+        ON CONFLICT (provider_sid) DO NOTHING
+        RETURNING id\`,
+        [route.organisationId, row.id, payload.MessageSid, payload.Body],
+      ) as unknown as InsertedRow[];
+
+      return {
+        conversation: mapConversation(row),
+        duplicate: !inserted[0],
+      };
+    });
+  }
+
+  async updateConversation(conversation: SmsConversationState): Promise<void> {
+    await this.database.query(
+      \`UPDATE sms_conversations
+       SET status = $2,
+           damage_type = $3,
+           urgency = $4,
+           active_leak = $5,
+           property_address = $6,
+           last_question = $7,
+           requires_human = $8,
+           opted_out_at = CASE
+             WHEN $2 = 'opted_out' THEN COALESCE(opted_out_at, NOW())
+             ELSE NULL
+           END,
+           updated_at = NOW()
+       WHERE id = $1\`,
+      [
+        conversation.id,
+        conversation.status,
+        conversation.damageType,
+        conversation.urgency,
+        conversation.activeLeak,
+        conversation.propertyAddress,
+        conversation.lastQuestion,
+        conversation.requiresHuman,
+      ],
+    );
+  }
+
+  async enqueueReply(
+    route: PhoneRoute,
+    conversation: SmsConversationState,
+    payload: TwilioInboundSmsPayload,
+    body: string,
+  ): Promise<string | null> {
+    return this.database.transaction(async (transaction) => {
+      const messages = await transaction.unsafe(
+        \`INSERT INTO sms_messages (
+          organisation_id, conversation_id, direction, body, status
+        ) VALUES ($1, $2, 'outbound', $3, 'queued')
+        RETURNING id\`,
+        [route.organisationId, conversation.id, body],
+      ) as unknown as InsertedRow[];
+
+      const messageId = messages[0]?.id;
+      if (!messageId) throw new Error('Could not persist assistant SMS reply');
+
+      const outbox = await transaction.unsafe(
+        \`INSERT INTO sms_outbox (
+          organisation_id, phone_call_id, conversation_id, sms_message_id,
+          idempotency_key, to_number, from_number, body
+        ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (idempotency_key) DO NOTHING
+        RETURNING id\`,
+        [
+          route.organisationId,
+          conversation.id,
+          messageId,
+          route.organisationId + ':' + payload.MessageSid + ':assistant-reply',
+          payload.From,
+          route.twilioNumber,
+          body,
+        ],
+      ) as unknown as InsertedRow[];
+
+      if (!outbox[0]) {
+        await transaction.unsafe('DELETE FROM sms_messages WHERE id = $1', [messageId]);
+        return null;
+      }
+
+      return outbox[0].id;
+    });
+  }
+}
