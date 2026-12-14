@@ -32,7 +32,8 @@ export class PhoneService {
         throw new ServiceUnavailableException('Dedicated-number forwarding is not fully configured');
       }
 
-      const actionUrl = baseUrl.replace(/\/+$/, '') + '/api/v1/webhooks/twilio/dial-result';
+      const actionUrl = baseUrl.replace(/\/+$/, '') +
+        '/api/v1/webhooks/twilio/dial-result?twilioNumber=' + encodeURIComponent(route.twilioNumber);
       return buildDialTwiml(route.forwardTo, actionUrl, 20);
     }
 
@@ -42,8 +43,11 @@ export class PhoneService {
     return hangupTwiml();
   }
 
-  async handleDialResult(payload: TwilioVoicePayload): Promise<string> {
-    const route = this.routes.findByTwilioNumber(payload.To);
+  async handleDialResult(payload: TwilioVoicePayload, originatingTwilioNumber?: string): Promise<string> {
+    const routeNumber = originatingTwilioNumber && isE164(originatingTwilioNumber)
+      ? originatingTwilioNumber
+      : payload.To;
+    const route = this.routes.findByTwilioNumber(routeNumber);
 
     if (route?.mode === 'dedicated_number' && isMissedDialStatus(payload.DialCallStatus)) {
       await this.sendMissedCallText(route, payload);
