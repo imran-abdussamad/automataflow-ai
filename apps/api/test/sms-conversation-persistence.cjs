@@ -25,8 +25,8 @@ test('PostgreSQL persists inbound SMS, opt-out state, reply history, and outbox 
     organisationId = organisations[0].id;
 
     await database.query(
-      \`INSERT INTO phone_routes (organisation_id, twilio_number, mode, forward_to)
-       VALUES ($1, $2, 'dedicated_number', $3)\`,
+      `INSERT INTO phone_routes (organisation_id, twilio_number, mode, forward_to)
+       VALUES ($1, $2, 'dedicated_number', $3)`,
       [organisationId, twilioNumber, '+1777' + suffix],
     );
 
@@ -76,12 +76,12 @@ test('PostgreSQL persists inbound SMS, opt-out state, reply history, and outbox 
     await processor.processById(outboxId);
 
     const rows = await database.query(
-      \`SELECT o.status AS outbox_status, m.status AS message_status,
+      `SELECT o.status AS outbox_status, m.status AS message_status,
               m.provider_sid, c.status AS conversation_status
        FROM sms_outbox o
        JOIN sms_messages m ON m.id = o.sms_message_id
        JOIN sms_conversations c ON c.id = o.conversation_id
-       WHERE o.id = $1\`,
+       WHERE o.id = $1`,
       [outboxId],
     );
 
