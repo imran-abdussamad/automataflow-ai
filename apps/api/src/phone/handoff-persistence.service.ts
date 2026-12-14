@@ -174,6 +174,33 @@ export class HandoffPersistenceService {
   }
 
 
+
+  async getReplyContext(
+    organisationId: string,
+    conversationId: string,
+  ): Promise<{ phoneRouteId: string; customerNumber: string }> {
+    const rows = await this.database.query<{
+      phone_route_id: string;
+      customer_number: string;
+      status: string;
+      requires_human: boolean;
+      handoff_status: HandoffStatus;
+    }>(
+      \`SELECT phone_route_id, customer_number, status, requires_human, handoff_status
+       FROM sms_conversations
+       WHERE id = $1 AND organisation_id = $2
+       LIMIT 1\`,
+      [conversationId, organisationId],
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('Handoff conversation not found');
+    if (row.status !== 'human_handoff' || !row.requires_human ||
+        !['pending', 'contacted'].includes(row.handoff_status)) {
+      throw new ConflictException('This lead is not available for a team reply');
+    }
+    return { phoneRouteId: row.phone_route_id, customerNumber: row.customer_number };
+  }
+
   async isInternallyAvailable(startsAt: string, endsAt: string): Promise<boolean> {
     const rows = await this.database.query(
       \`SELECT id FROM inspection_bookings
