@@ -186,10 +186,10 @@ export class HandoffPersistenceService {
       requires_human: boolean;
       handoff_status: HandoffStatus;
     }>(
-      \`SELECT phone_route_id, customer_number, status, requires_human, handoff_status
+      `SELECT phone_route_id, customer_number, status, requires_human, handoff_status
        FROM sms_conversations
        WHERE id = $1 AND organisation_id = $2
-       LIMIT 1\`,
+       LIMIT 1`,
       [conversationId, organisationId],
     );
     const row = rows[0];
@@ -203,11 +203,11 @@ export class HandoffPersistenceService {
 
   async isInternallyAvailable(startsAt: string, endsAt: string): Promise<boolean> {
     const rows = await this.database.query(
-      \`SELECT id FROM inspection_bookings
+      `SELECT id FROM inspection_bookings
        WHERE status IN ('pending', 'confirmed')
          AND starts_at < $2::timestamptz
          AND ends_at > $1::timestamptz
-       LIMIT 1\`,
+       LIMIT 1`,
       [startsAt, endsAt],
     );
     return rows.length === 0;
