@@ -40,7 +40,7 @@ function ProductPreview() {
       <div className="af-visual-orbit af-orbit-two" />
       <div className="af-float-tag af-tag-call"><span className="af-tag-icon af-tag-red">↙</span><span><b>Missed call recovered</b><small>New homeowner enquiry</small></span><i>NOW</i></div>
       <div className="af-product-window">
-        <div className="af-window-top"><div className="af-window-brand"><span className="af-mini-mark">A</span><b>AutomataFlow</b></div><span className="af-window-status"><i /> LIVE PREVIEW</span><span className="af-window-dots">•••</span></div>
+        <div className="af-window-top"><div className="af-window-brand"><span className="af-mini-mark">A</span><b>AutomataFlow</b></div><span className="af-window-status"><i /> SAMPLE UI</span><span className="af-window-dots">•••</span></div>
         <div className="af-window-body">
           <aside className="af-sidebar">
             <span className="af-sidebar-label">WORKSPACE</span>
@@ -74,7 +74,7 @@ function ProductPreview() {
             <div className="af-convo-input">Reply to Jordan… <span>↑</span></div>
           </div>
         </div>
-        <div className="af-window-foot"><span><i /> Illustrative product preview</span><span>Lead details · SMS · Handoff</span></div>
+        <div className="af-window-foot"><span><i /> Illustrative sample workspace</span><span>Lead details · SMS · Handoff</span></div>
       </div>
       <div className="af-float-tag af-tag-booking"><span className="af-booking-icon">▦</span><span><b>Inspection selected</b><small>Thursday · 9:00 AM</small></span><i>✓</i></div>
       <div className="af-visual-caption">A clearer path from missed call to next step.</div>
