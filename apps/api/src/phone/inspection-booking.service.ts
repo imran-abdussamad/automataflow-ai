@@ -14,6 +14,11 @@ const bookingInputSchema = z.object({
 
 export type BookingInput = z.infer<typeof bookingInputSchema>;
 
+export interface InspectionSlotCandidate {
+  startsAt: string;
+  endsAt: string;
+}
+
 @Injectable()
 export class InspectionBookingService {
   private readonly logger = new Logger(InspectionBookingService.name);
@@ -65,6 +70,23 @@ export class InspectionBookingService {
       available: internallyAvailable && providerAvailable,
       providerMode: this.calendar.mode,
     };
+  }
+
+  async filterAvailableSlots(
+    organisationId: string,
+    conversationId: string,
+    slots: InspectionSlotCandidate[],
+  ): Promise<boolean[]> {
+    await this.handoffs.getBookingContext(organisationId, conversationId);
+    if (slots.length === 0) return [];
+
+    const internalAvailability = await Promise.all(
+      slots.map((slot) => this.handoffs.isInternallyAvailable(slot.startsAt, slot.endsAt)),
+    );
+    const calendarAvailability = await this.calendar.areAvailable(slots);
+    return slots.map((_, index) =>
+      internalAvailability[index] === true && calendarAvailability[index] === true,
+    );
   }
 
   async book(
