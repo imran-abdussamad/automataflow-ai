@@ -112,7 +112,7 @@ export class RoofingSmsConversationService {
     }
 
     // Once a lead is handed to a person, pause automated qualification replies.
-    if (state.status === 'human_handoff') return;
+    if (state.status === 'human_handoff' && state.lastQuestion === 'none') return;
 
     if (state.status === 'closed') {
       state = { ...state, status: 'active', requiresHuman: false, lastQuestion: 'damage_type' };
