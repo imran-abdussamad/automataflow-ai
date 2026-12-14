@@ -201,6 +201,40 @@ export class SmsBookingCoordinatorService {
     }
   }
 
+  async notifyEmergencyOwner(
+    route: PhoneRoute,
+    state: SmsConversationState,
+  ): Promise<boolean> {
+    const ownerNumber = process.env.OWNER_ALERT_PHONE?.trim() ||
+      route.forwardTo ||
+      route.businessNumber;
+    if (!ownerNumber || !/^\+[1-9]\d{7,14}$/.test(ownerNumber)) {
+      this.logger.error('Emergency lead requires a valid OWNER_ALERT_PHONE or configured business phone');
+      return false;
+    }
+
+    const body = [
+      'URGENT ROOFING LEAD — active water leak reported.',
+      'Customer: ' + state.id,
+      'Caller: ' + 'See dashboard conversation ' + state.id,
+      'Issue: ' + (state.damageType ?? 'Not specified'),
+      'Property: ' + (state.propertyAddress ?? 'Address not supplied'),
+      'Priority: EMERGENCY',
+      'Please contact the customer immediately and arrange safe next steps.',
+    ].join('\n');
+
+    const outboxId = await this.persistence.enqueueOwnerAlert(
+      route,
+      state.id,
+      ownerNumber,
+      body,
+    );
+    if (!outboxId) return false;
+
+    await this.outbox.processById(outboxId);
+    return true;
+  }
+
   async handleCustomerReply(
     route: PhoneRoute,
     state: SmsConversationState,
