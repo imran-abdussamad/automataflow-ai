@@ -295,7 +295,8 @@ export class HandoffPersistenceService {
 
       await transaction.unsafe(
         `UPDATE sms_conversations
-         SET handoff_status = 'booked', requires_human = FALSE, updated_at = NOW()
+         SET handoff_status = 'booked', requires_human = FALSE,
+             offered_slots = NULL, slot_offer_expires_at = NULL, updated_at = NOW()
          WHERE id = $1 AND organisation_id = $2`,
         [rows[0].conversation_id, organisationId],
       );
