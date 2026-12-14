@@ -1,5 +1,6 @@
 import DemoRequestForm from './components/demo-request-form';
 import MotionEffects from './components/motion-effects';
+import InteractiveDemo from './components/interactive-demo';
 
 const workflow = [
   { number: '01', title: 'A call is missed', body: 'A homeowner calls while your team is on a roof, on the road, or already helping another customer.', icon: '↗' },
@@ -107,7 +108,7 @@ export default function Home() {
             <p className="af-hero-description">When your crew is on the roof, AutomataFlow responds to the missed call by text, gathers the job details, flags urgent leaks and helps homeowners book an inspection — without phone tag.</p>
             <div className="af-hero-actions">
               <a className="af-button" href="#demo">Book a live walkthrough <Arrow /></a>
-              <a className="af-secondary-link" href="#how-it-works"><span>▶</span> Explore the workflow</a>
+              <a className="af-secondary-link" href="#interactive-demo"><span>▶</span> See how it works</a>
             </div>
             <div className="af-hero-trust">
               <span><i>✓</i> Homeowners just text back</span>
@@ -125,6 +126,8 @@ export default function Home() {
       </section>
 
       <section className="af-proof-strip"><div className="af-container af-proof-inner" data-reveal><span>ONE FOCUSED WORKFLOW</span><b>Missed call</b><i>→</i><b>Text conversation</b><i>→</i><b>Qualified lead</b><i>→</i><b>Inspection booking</b><span className="af-proof-end">WITHOUT ANOTHER APP FOR HOMEOWNERS</span></div></section>
+
+      <InteractiveDemo />
 
       <section className="af-section af-container" id="product">
         <div className="af-section-intro" data-reveal><div><span className="af-eyebrow">BUILT AROUND THE MOMENT THAT MATTERS</span><h2>Your crew is busy.<br/><em>Your leads shouldn’t wait.</em></h2></div><p>Roofing work happens out in the field. When the phone rings at the wrong moment, AutomataFlow gives the homeowner a helpful next step and gives your team the context to follow up.</p></div>
