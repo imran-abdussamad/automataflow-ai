@@ -25,6 +25,7 @@ function makeHarness() {
   const seen = new Set();
   const replies = [];
   const processed = [];
+  const cancelled = [];
   const routes = {
     findByTwilioNumber: async (number) => number === route.twilioNumber ? route : undefined,
   };
@@ -35,6 +36,7 @@ function makeHarness() {
       return { conversation: { ...state }, duplicate: false };
     },
     updateConversation: async (next) => { state = { ...next }; },
+    cancelPendingReplies: async (conversationId) => { cancelled.push(conversationId); },
     enqueueReply: async (_route, conversation, payload, body) => {
       replies.push({ conversation: { ...conversation }, payload, body });
       return 'outbox-' + replies.length;
@@ -43,7 +45,7 @@ function makeHarness() {
   const outbox = { processById: async (id) => processed.push(id) };
   const service = new RoofingSmsConversationService(routes, persistence, outbox);
   return {
-    service, route, replies, processed,
+    service, route, replies, processed, cancelled,
     get state() { return { ...state }; },
   };
 }
@@ -68,6 +70,8 @@ test('roof leak conversation identifies an active leak, collects address, and ha
   await h.service.handleInbound(sms('SM-LEAK-2', 'Yes'));
   assert.equal(h.state.activeLeak, true);
   assert.equal(h.state.urgency, 'emergency');
+  assert.equal(h.state.status, 'human_handoff');
+  assert.equal(h.state.requiresHuman, true);
   assert.equal(h.state.lastQuestion, 'property_address');
   assert.match(h.replies[1].body, /full address/i);
 
@@ -103,6 +107,7 @@ test('STOP records opt-out and subsequent customer messages are not answered', a
   await h.service.handleInbound(sms('SM-STOP-1', 'STOP'));
   assert.equal(h.state.status, 'opted_out');
   assert.equal(h.replies.length, 0);
+  assert.deepEqual(h.cancelled, ['conversation-1']);
 
   await h.service.handleInbound(sms('SM-STOP-2', 'My roof is leaking'));
   assert.equal(h.replies.length, 0);
