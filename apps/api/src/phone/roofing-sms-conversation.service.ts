@@ -89,6 +89,10 @@ export class RoofingSmsConversationService {
       state = {
         ...state,
         status: 'active',
+        damageType: null,
+        urgency: null,
+        activeLeak: null,
+        propertyAddress: null,
         requiresHuman: false,
         lastQuestion: 'damage_type',
       };
