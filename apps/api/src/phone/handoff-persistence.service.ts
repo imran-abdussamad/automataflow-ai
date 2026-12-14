@@ -182,7 +182,7 @@ export class HandoffPersistenceService {
     return this.database.transaction(async (transaction) => {
       await transaction.unsafe(
         'SELECT pg_advisory_xact_lock(hashtext($1))',
-        ['inspection-booking:' + context.organisationId],
+        ['inspection-booking:' + (process.env.GOOGLE_CALENDAR_ID ?? 'mock-global')],
       );
 
       const eligible = await transaction.unsafe(
@@ -206,12 +206,11 @@ export class HandoffPersistenceService {
 
       const overlapping = await transaction.unsafe(
         `SELECT id FROM inspection_bookings
-         WHERE organisation_id = $1
-           AND status IN ('pending', 'confirmed')
-           AND starts_at < $3::timestamptz
-           AND ends_at > $2::timestamptz
+         WHERE status IN ('pending', 'confirmed')
+           AND starts_at < $2::timestamptz
+           AND ends_at > $1::timestamptz
          LIMIT 1`,
-        [context.organisationId, startsAt, endsAt],
+        [startsAt, endsAt],
       );
       if (overlapping[0]) throw new ConflictException('This inspection slot is already reserved');
 
