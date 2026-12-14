@@ -106,7 +106,7 @@ export class HandoffPersistenceService {
       direction: row.direction,
       body: row.body,
       status: row.status,
-      createdAt: new Date(row.created_at).toISOString(),
+      createdAt: new Date(row.created_at instanceof Date ? row.created_at.getTime() : row.created_at).toISOString(),
     }));
   }
 
@@ -121,7 +121,9 @@ export class HandoffPersistenceService {
            requires_human = CASE WHEN $3 = 'dismissed' THEN FALSE ELSE TRUE END,
            status = CASE WHEN $3 = 'dismissed' THEN 'closed' ELSE 'human_handoff' END,
            updated_at = NOW()
-       WHERE id = $1 AND organisation_id = $2 AND status <> 'opted_out'
+       WHERE id = $1 AND organisation_id = $2
+         AND status = 'human_handoff'
+         AND handoff_status IN ('pending', 'contacted')
        RETURNING id`,
       [conversationId, organisationId, status],
     );
