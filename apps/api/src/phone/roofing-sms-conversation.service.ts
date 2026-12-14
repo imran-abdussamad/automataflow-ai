@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PhoneOutboxProcessor } from './phone-outbox.processor';
+import { PhoneRoute } from './phone.types';
 import { PhoneRouteRegistry } from './phone-route.registry';
 import { SmsConversationPersistenceService } from './sms-conversation.persistence';
 import {
   RoofingUrgency,
-  SmsConversationQuestion,
   SmsConversationState,
   TwilioInboundSmsPayload,
 } from './sms-conversation.types';
@@ -184,12 +184,11 @@ export class RoofingSmsConversationService {
   }
 
   private async reply(
-    route: Awaited<ReturnType<PhoneRouteRegistry['findByTwilioNumber']>> & {},
+    route: PhoneRoute,
     state: SmsConversationState,
     payload: TwilioInboundSmsPayload,
     body: string,
   ): Promise<void> {
-    if (!route) return;
     const outboxId = await this.persistence.enqueueReply(route, state, payload, body);
     if (outboxId) await this.outbox.processById(outboxId);
   }
