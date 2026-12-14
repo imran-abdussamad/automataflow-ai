@@ -71,6 +71,14 @@ export class PhonePersistenceService {
       const callId = calls[0]?.id;
       if (!callId) throw new Error('Could not persist missed call event');
 
+      const optOuts = await transaction.unsafe(
+        `SELECT id FROM sms_conversations
+         WHERE organisation_id = $1 AND customer_number = $2 AND status = 'opted_out'
+         LIMIT 1`,
+        [route.organisationId, payload.From],
+      );
+      if (optOuts[0]) return null;
+
       const messages = await transaction.unsafe(
         `INSERT INTO sms_outbox (
           organisation_id, phone_call_id, idempotency_key,
