@@ -247,7 +247,7 @@ export default function DashboardClient() {
                 </select>
               </div>
               <div><label htmlFor="timezone">Time zone</label>
-                <input id="timezone" value={timezone} onChange={(event) => setTimezone(event.target.value)} />
+                <input id="timezone" value={timezone} readOnly />
               </div>
             </div>
             <div className="booking-actions">
