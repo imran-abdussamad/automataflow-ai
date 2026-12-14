@@ -175,6 +175,14 @@ export class SmsConversationPersistenceService {
     body: string,
   ): Promise<string | null> {
     return this.database.transaction(async (transaction) => {
+      const conversationRows = await transaction.unsafe(
+        `SELECT status FROM sms_conversations
+         WHERE id = $1 AND organisation_id = $2
+         FOR UPDATE`,
+        [conversationId, route.organisationId],
+      ) as unknown as Array<{ status: string }>;
+      if (!conversationRows[0] || conversationRows[0].status === 'opted_out') return null;
+
       const messages = await transaction.unsafe(
         `INSERT INTO sms_messages (
           organisation_id, conversation_id, direction, body, status
