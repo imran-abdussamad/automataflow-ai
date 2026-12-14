@@ -79,8 +79,8 @@ export class HandoffPersistenceService {
       activeLeak: row.active_leak,
       propertyAddress: row.property_address,
       handoffStatus: row.handoff_status,
-      lastMessageAt: new Date(row.last_message_at).toISOString(),
-      createdAt: new Date(row.created_at).toISOString(),
+      lastMessageAt: new Date(row.last_message_at instanceof Date ? row.last_message_at.getTime() : row.last_message_at).toISOString(),
+      createdAt: new Date(row.created_at instanceof Date ? row.created_at.getTime() : row.created_at).toISOString(),
     }));
   }
 
