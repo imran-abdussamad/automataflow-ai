@@ -9,9 +9,9 @@ Every missed lead receives a reply in under 60 seconds and is guided towards boo
 ## MVP
 
 - Missed-call text-back (initial SMS delivery and persistent outbox implemented).
-- Two-way SMS AI conversation (next milestone).
-- Roofing lead qualification: damage type, address, roof age, and urgency.
-- Priority escalation for active leaks.
+- Two-way inbound/outbound SMS conversations with PostgreSQL history and duplicate-webhook protection.
+- Rules-first roofing lead qualification: damage type, urgency, active leak, and property address.
+- Human-handoff flag for qualified leads and active leaks; notifications and calendar booking are next milestones.
 - Google Calendar inspection booking.
 - Quote follow-up sequences that stop when the customer replies.
 - Review request after a job is marked complete.
@@ -30,10 +30,10 @@ Both modes use the same verified webhook and recovery service. Phone routes, cal
 
 - Web: Next.js, React, TypeScript.
 - API: NestJS, TypeScript.
-- Phone: Twilio Voice webhooks and Messaging API.
+- Phone: Twilio Voice and inbound/outbound Messaging webhooks and API.
 - Database: PostgreSQL with startup migrations and a durable SMS outbox.
 - Automation: self-hosted n8n Community Edition.
-- AI: provider adapter with deterministic mock mode by default.
+- Conversation engine: deterministic, rules-first qualification for free local testing; a production LLM provider is not connected yet.
 
 ## Free-first development
 
@@ -52,4 +52,4 @@ The phone workflow defaults to mock mode and does not send real calls or SMS unt
 
 ## Project status
 
-The active product direction is roofing lead recovery. Both phone routing modes, persistent call records, and the durable initial-SMS outbox are implemented. Two-way AI SMS, lead qualification, emergency escalation, inspection booking, quote follow-up, reviews, and owner reporting remain subsequent milestones.
+The active product direction is roofing lead recovery. Both phone routing modes, PostgreSQL call and SMS persistence, durable outbound delivery, inbound SMS conversations, customer opt-out handling, and rules-first roofing qualification are implemented. Human notifications, production LLM integration, Google Calendar booking, quote follow-up, reviews, and owner reporting remain subsequent milestones.
