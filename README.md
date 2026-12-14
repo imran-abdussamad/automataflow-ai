@@ -11,7 +11,7 @@ Every missed lead receives a reply in under 60 seconds and is guided towards boo
 - Missed-call text-back (initial SMS delivery and persistent outbox implemented).
 - Two-way inbound/outbound SMS conversations with PostgreSQL history and duplicate-webhook protection.
 - Rules-first roofing lead qualification: damage type, urgency, active leak, and property address.
-- Protected operator dashboard for human handoff, conversation review, lead status, and inspection booking.
+- Protected operator dashboard for human handoff, SMS transcript and team replies, lead status, and inspection booking.
 - Google Calendar free/busy checks, event creation, internal overlap protection, and SMS booking confirmation (mock calendar by default).
 - Quote follow-up sequences that stop when the customer replies.
 - Review request after a job is marked complete.
@@ -54,4 +54,4 @@ The phone workflow defaults to mock mode and does not send real calls or SMS unt
 
 ## Project status
 
-The active product direction is roofing lead recovery. Both phone routing modes, PostgreSQL call and SMS persistence, durable outbound delivery, inbound SMS conversations, customer opt-out handling, rules-first roofing qualification, protected human handoff dashboard, and mock/Google Calendar inspection booking are implemented. Production LLM integration, multi-tenant calendar OAuth, quote follow-up, review requests, and owner reporting remain subsequent milestones.
+The active product direction is roofing lead recovery. Both phone routing modes, PostgreSQL call and SMS persistence, durable outbound delivery, inbound SMS conversations, customer opt-out handling, rules-first roofing qualification, protected human handoff dashboard with team SMS replies, and mock/Google Calendar inspection booking are implemented. Production LLM integration, multi-tenant calendar OAuth, quote follow-up, review requests, and owner reporting remain subsequent milestones.
