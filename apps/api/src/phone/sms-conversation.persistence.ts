@@ -167,6 +167,67 @@ export class SmsConversationPersistenceService {
     });
   }
 
+
+  async enqueueHumanReply(
+    route: PhoneRoute,
+    conversationId: string,
+    clientMessageId: string,
+    customerNumber: string,
+    body: string,
+  ): Promise<string | null> {
+    return this.database.transaction(async (transaction) => {
+      const conversationRows = await transaction.unsafe(
+        \`SELECT status, requires_human, handoff_status
+         FROM sms_conversations
+         WHERE id = $1 AND organisation_id = $2
+         FOR UPDATE\`,
+        [conversationId, route.organisationId],
+      ) as unknown as Array<{ status: string; requires_human: boolean; handoff_status: string }>;
+      const conversation = conversationRows[0];
+      if (!conversation || conversation.status === 'opted_out') {
+        throw new Error('Customer has opted out or the conversation no longer exists');
+      }
+      if (conversation.status !== 'human_handoff' || !conversation.requires_human ||
+          !['pending', 'contacted'].includes(conversation.handoff_status)) {
+        throw new Error('This lead is not available for a team reply');
+      }
+
+      const messages = await transaction.unsafe(
+        \`INSERT INTO sms_messages (
+          organisation_id, conversation_id, direction, body, status
+        ) VALUES ($1, $2, 'outbound', $3, 'queued')
+        RETURNING id\`,
+        [route.organisationId, conversationId, body],
+      ) as unknown as InsertedRow[];
+      const messageId = messages[0]?.id;
+      if (!messageId) throw new Error('Could not persist team SMS reply');
+
+      const outbox = await transaction.unsafe(
+        \`INSERT INTO sms_outbox (
+          organisation_id, phone_call_id, conversation_id, sms_message_id,
+          idempotency_key, to_number, from_number, body
+        ) VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (idempotency_key) DO NOTHING
+        RETURNING id\`,
+        [
+          route.organisationId,
+          conversationId,
+          messageId,
+          route.organisationId + ':human-reply:' + conversationId + ':' + clientMessageId,
+          customerNumber,
+          route.twilioNumber,
+          body,
+        ],
+      ) as unknown as InsertedRow[];
+
+      if (!outbox[0]) {
+        await transaction.unsafe('DELETE FROM sms_messages WHERE id = $1', [messageId]);
+        return null;
+      }
+      return outbox[0].id;
+    });
+  }
+
   async enqueueBookingConfirmation(
     route: PhoneRoute,
     conversationId: string,
