@@ -102,6 +102,27 @@ export class SmsConversationPersistenceService {
     );
   }
 
+
+  async cancelPendingReplies(conversationId: string): Promise<void> {
+    await this.database.query(
+      `WITH cancelled AS (
+        UPDATE sms_outbox
+        SET status = 'dead_letter',
+            locked_until = NULL,
+            last_error = 'Cancelled because the customer opted out',
+            updated_at = NOW()
+        WHERE conversation_id = $1 AND status IN ('pending', 'failed')
+        RETURNING sms_message_id
+      )
+      UPDATE sms_messages
+      SET status = 'failed'
+      WHERE id IN (
+        SELECT sms_message_id FROM cancelled WHERE sms_message_id IS NOT NULL
+      )`,
+      [conversationId],
+    );
+  }
+
   async enqueueReply(
     route: PhoneRoute,
     conversation: SmsConversationState,
