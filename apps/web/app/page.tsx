@@ -2,7 +2,7 @@ import { demoWebhook } from './demo-config';
 import VideoDemo from './components/video-demo';
 import DemoRequestForm from './components/demo-request-form';
 import MotionEffects from './components/motion-effects';
-import InteractiveDemo from './components/interactive-demo';
+import './product-preview.css';
 
 const workflow = [
   { number: '01', title: 'A call is missed', body: 'A homeowner calls while your team is on a roof, on the road, or already helping another customer.', icon: '↗' },
@@ -40,11 +40,8 @@ function Arrow() {
 function ProductPreview() {
   return (
     <div className="af-visual" data-reveal="right" aria-label="Illustrative AutomataFlow lead inbox and SMS conversation">
-      <div className="af-visual-orbit af-orbit-one" />
-      <div className="af-visual-orbit af-orbit-two" />
-      <div className="af-float-tag af-tag-call"><span className="af-tag-icon af-tag-red">↙</span><span><b>Missed call recovered</b><small>New homeowner enquiry</small></span><i>NOW</i></div>
       <div className="af-product-window">
-        <div className="af-window-top"><div className="af-window-brand"><span className="af-mini-mark">A</span><b>AutomataFlow</b></div><span className="af-window-status"><i /> SAMPLE UI</span><span className="af-window-dots">•••</span></div>
+        <div className="af-window-top"><div className="af-window-brand"><span className="af-mini-mark">A</span><b>AutomataFlow</b></div><span className="af-window-dots">•••</span></div>
         <div className="af-window-body">
           <aside className="af-sidebar">
             <span className="af-sidebar-label">WORKSPACE</span>
@@ -57,7 +54,7 @@ function ProductPreview() {
             <div className="af-side-user"><span>RC</span><div><b>Roofing Co.</b><small>Owner workspace</small></div></div>
           </aside>
           <div className="af-inbox">
-            <div className="af-inbox-heading"><div><small>MONDAY, 14 DECEMBER</small><b>Lead inbox</b></div><span className="af-filter-pill">All leads⌄</span></div>
+            <div className="af-inbox-heading"><div><small>TODAY</small><b>Lead inbox</b></div><span className="af-filter-pill">All leads⌄</span></div>
             <div className="af-inbox-stats"><div><small>NEW LEADS</small><b>08</b></div><div><small>NEEDS ATTENTION</small><b className="af-stat-orange">02</b></div><div><small>BOOKED</small><b>05</b></div></div>
             <div className="af-lead-list">
               <div className="af-lead-row af-lead-selected"><span className="af-lead-avatar af-avatar-green">JM</span><span className="af-lead-meta"><b>Jordan Miller</b><small>Water coming through roof…</small></span><span className="af-lead-time">10:42</span><i className="af-unread" /></div>
@@ -78,26 +75,23 @@ function ProductPreview() {
             <div className="af-convo-input">Reply to Jordan… <span>↑</span></div>
           </div>
         </div>
-        <div className="af-window-foot"><span><i /> Illustrative sample workspace</span><span>Lead details · SMS · Handoff</span></div>
       </div>
-      <div className="af-float-tag af-tag-booking"><span className="af-booking-icon">▦</span><span><b>Inspection selected</b><small>Thursday · 9:00 AM</small></span><i>✓</i></div>
-      <div className="af-visual-caption">A clearer path from missed call to next step.</div>
     </div>
   );
 }
 
 export default function Home() {
   const active = Boolean(demoWebhook());
-  const target = active ? '#demo' : '#interactive-demo';
+  const target = active ? '#demo' : '#preview';
   return (
     <main className="af-site">
       <MotionEffects />
-      <div className="af-announcement"><span className="af-announcement-pill">EARLY ACCESS</span><span>Explore the roofing pilot. No signup needed.</span><a href="#interactive-demo">Try it <Arrow /></a></div>
+      <div className="af-announcement"><span className="af-announcement-pill">EARLY ACCESS</span><span>Explore the roofing pilot. No signup needed.</span><a href="#preview">Preview inbox <Arrow /></a></div>
       <header className="af-header">
         <nav className="af-nav af-container" aria-label="Main navigation">
           <Brand />
           <div className="af-nav-links"><a href="#product">Product</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
-          <div className="af-nav-actions"><a className="af-login" href="/login">Log in</a><a className="af-button af-button-nav" href={target}>{active ? 'Request demo' : 'Try demo'} <Arrow /></a></div>
+          <div className="af-nav-actions"><a className="af-login" href="/login">Log in</a><a className="af-button af-button-nav" href={target}>{active ? 'Request demo' : 'Preview'} <Arrow /></a></div>
         </nav>
       </header>
 
@@ -111,7 +105,7 @@ export default function Home() {
             <h1>Turn missed calls into <em>booked roof inspections.</em></h1>
             <p className="af-hero-description">While your crew is on the roof, AutomataFlow texts missed callers, collects job details and helps homeowners book an inspection. Urgent leaks go straight to your team.</p>
             <div className="af-hero-actions">
-              <a className="af-button" href={target}>{active ? 'Request a walkthrough' : 'Try the interactive demo'} <Arrow /></a>
+              <a className="af-button" href={target}>{active ? 'Request a walkthrough' : 'Preview the inbox'} <Arrow /></a>
               <VideoDemo />
             </div>
             <div className="af-hero-trust">
@@ -121,17 +115,15 @@ export default function Home() {
             </div>
             <p className="af-response-note">Designed around a sub-60-second response target. Actual delivery depends on carrier and service availability.</p>
           </div>
-          <div className="af-hero-showcase" data-reveal="up">
-            <div className="af-showcase-topline"><span><i /> LIVE PRODUCT PREVIEW</span><span>LEAD INBOX · SMS · EMERGENCY HANDOFF</span></div>
+          <div id="preview" className="af-hero-showcase" data-reveal="up">
+            <div className="af-showcase-topline"><span><i /> PRODUCT PREVIEW</span><span>LEAD INBOX · SMS · EMERGENCY HANDOFF</span></div>
             <ProductPreview />
-            <div className="af-showcase-caption"><span>01</span> From the first missed call to a clear next step.</div>
+            <div className="af-showcase-caption">Example conversation · Urgent leak routed to the team.</div>
           </div>
         </div>
       </section>
 
       <section className="af-proof-strip"><div className="af-container af-proof-inner" data-reveal><span>ONE FOCUSED WORKFLOW</span><b>Missed call</b><i>→</i><b>Text conversation</b><i>→</i><b>Qualified lead</b><i>→</i><b>Inspection booking</b><span className="af-proof-end">WITHOUT ANOTHER APP FOR HOMEOWNERS</span></div></section>
-
-      <InteractiveDemo />
 
       <section className="af-section af-container" id="product">
         <div className="af-section-intro" data-reveal><div><span className="af-eyebrow">BUILT AROUND THE MOMENT THAT MATTERS</span><h2>Your crew is busy.<br/><em>Your leads shouldn’t wait.</em></h2></div><p>Roofing work happens out in the field. When the phone rings at the wrong moment, AutomataFlow gives the homeowner a helpful next step and gives your team the context to follow up.</p></div>
@@ -152,7 +144,7 @@ export default function Home() {
       </section>
 
       <section className="af-dashboard-section"><div className="af-container af-dashboard-layout">
-        <div className="af-dashboard-copy" data-reveal="left"><span className="af-eyebrow">YOUR TEAM STAYS IN CONTROL</span><h2>See the lead.<br/><em>Own the next step.</em></h2><p>When a conversation needs a person, your team can review the transcript, see the customer’s details and take over from one operator workspace.</p><ul><li><span>✓</span> Prioritised lead handoffs</li><li><span>✓</span> Conversation history in one place</li><li><span>✓</span> Team replies and manual booking tools</li></ul><a className="af-dark-link" href="#interactive-demo">Try the homeowner experience <Arrow /></a></div>
+        <div className="af-dashboard-copy" data-reveal="left"><span className="af-eyebrow">YOUR TEAM STAYS IN CONTROL</span><h2>See the lead.<br/><em>Own the next step.</em></h2><p>When a conversation needs a person, your team can review the transcript, see the customer’s details and take over from one operator workspace.</p><ul><li><span>✓</span> Prioritised lead handoffs</li><li><span>✓</span> Conversation history in one place</li><li><span>✓</span> Team replies and manual booking tools</li></ul><a className="af-dark-link" href="#preview">View the SMS conversation <Arrow /></a></div>
         <div className="af-dashboard-art" data-reveal="right"><div className="af-dash-window"><div className="af-dash-top"><span className="af-mini-mark">A</span><b>Lead overview</b><span className="af-dash-date">THIS WEEK⌄</span></div><div className="af-dash-kpis"><div><small>OPEN LEADS</small><b>12</b><span>Needs follow-up</span></div><div><small>INSPECTIONS</small><b>07</b><span>Scheduled</span></div><div><small>URGENT</small><b className="af-kpi-urgent">02</b><span>Human attention</span></div></div><div className="af-dash-table"><div className="af-dash-table-head"><span>RECENT LEADS</span><span>STATUS</span></div><div><span className="af-dash-customer"><i>JM</i><b>Jordan Miller<small>Active roof leak</small></b></span><span className="af-status af-status-urgent">Urgent</span></div><div><span className="af-dash-customer"><i>TS</i><b>Taylor Smith<small>Inspection enquiry</small></b></span><span className="af-status af-status-booked">Booked</span></div><div><span className="af-dash-customer"><i>AW</i><b>Alex Wilson<small>Storm damage</small></b></span><span className="af-status af-status-new">New</span></div></div><div className="af-dash-bottom"><span><i /> Workspace preview</span><span>Lead activity · SMS inbox</span></div></div><div className="af-dash-float"><span>!</span><div><b>Urgent lead needs attention</b><small>Active leak · Owner alert</small></div></div></div>
       </div></section>
 
@@ -185,8 +177,7 @@ export default function Home() {
             ) : (
               <div className="af-request-result">
                 <h3>Take a self-guided tour</h3>
-                <p>Live demo requests are paused. Try a simulated call or watch the 64-second walkthrough. No contact details needed.</p>
-                <a className="af-button" href="#interactive-demo">Try the demo <Arrow /></a>
+                <p>Live demo requests are paused. Watch the 64-second walkthrough. No contact details needed.</p>
                 <VideoDemo />
               </div>
             )}
@@ -194,7 +185,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="af-footer"><div className="af-container"><div className="af-footer-main" data-reveal><Brand /><p>Helping roofing businesses respond to more leads and book the next inspection.</p><div><a href="#product">Product</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/login">Operator login</a></div><a className="af-footer-cta" href={target}>{active ? 'Let’s talk' : 'Try the demo'} <Arrow /></a></div><div className="af-footer-bottom"><span>© {new Date().getFullYear()} AutomataFlow AI. Early-access product; features and availability may change during the pilot.</span><span>Made for the people who keep roofs over our heads.</span></div></div></footer>
+      <footer className="af-footer"><div className="af-container"><div className="af-footer-main" data-reveal><Brand /><p>Helping roofing businesses respond to more leads and book the next inspection.</p><div><a href="#product">Product</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="/login">Operator login</a></div><a className="af-footer-cta" href={target}>{active ? 'Let’s talk' : 'View product preview'} <Arrow /></a></div><div className="af-footer-bottom"><span>© {new Date().getFullYear()} AutomataFlow AI. Early-access product; features and availability may change during the pilot.</span><span>Made for the people who keep roofs over our heads.</span></div></div></footer>
     </main>
   );
 }
