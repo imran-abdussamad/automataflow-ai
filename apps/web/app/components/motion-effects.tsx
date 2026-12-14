@@ -7,7 +7,7 @@ export default function MotionEffects() {
     const root = document.documentElement;
     const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
 
-    if (!('IntersectionObserver' in window)) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
       targets.forEach((element) => element.classList.add('is-visible'));
       return;
     }
