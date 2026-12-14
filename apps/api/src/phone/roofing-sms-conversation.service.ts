@@ -163,10 +163,6 @@ export class RoofingSmsConversationService {
           next.status = 'human_handoff';
           next.requiresHuman = true;
         }
-        if (active) {
-          next.status = 'human_handoff';
-          next.requiresHuman = true;
-        }
       }
     } else if (next.lastQuestion === 'urgency') {
       next.urgency = parseUrgency(message) ?? next.urgency;
