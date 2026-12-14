@@ -14,6 +14,18 @@ interface ConversationRow {
   requires_human: boolean;
 }
 
+export interface SmsBookingSlot {
+  startsAt: string;
+  endsAt: string;
+  timeZone: string;
+  label: string;
+}
+
+export interface SmsBookingOffer {
+  slots: SmsBookingSlot[];
+  expiresAt: string;
+}
+
 interface InsertedRow {
   id: string;
 }
@@ -83,6 +95,8 @@ export class SmsConversationPersistenceService {
            property_address = $6,
            last_question = $7,
            requires_human = $8,
+           offered_slots = CASE WHEN $2 IN ('active', 'closed', 'opted_out') THEN NULL ELSE offered_slots END,
+           slot_offer_expires_at = CASE WHEN $2 IN ('active', 'closed', 'opted_out') THEN NULL ELSE slot_offer_expires_at END,
            opted_out_at = CASE
              WHEN $2 = 'opted_out' THEN COALESCE(opted_out_at, NOW())
              ELSE NULL
@@ -167,6 +181,77 @@ export class SmsConversationPersistenceService {
     });
   }
 
+
+  async saveBookingOffers(
+    organisationId: string,
+    conversationId: string,
+    slots: SmsBookingSlot[],
+    expiresAt: string,
+  ): Promise<void> {
+    const rows = await this.database.query(
+      `UPDATE sms_conversations
+       SET offered_slots = $3::jsonb,
+           slot_offer_expires_at = $4::timestamptz,
+           updated_at = NOW()
+       WHERE id = $1 AND organisation_id = $2
+         AND status = 'human_handoff'
+         AND requires_human = TRUE
+         AND handoff_status IN ('pending', 'contacted')
+       RETURNING id`,
+      [conversationId, organisationId, JSON.stringify(slots), expiresAt],
+    );
+    if (!rows[0]) throw new ConflictException('Lead is no longer eligible for an SMS booking offer');
+  }
+
+  async getBookingOffers(
+    organisationId: string,
+    conversationId: string,
+  ): Promise<SmsBookingOffer | null> {
+    const rows = await this.database.query<{
+      offered_slots: SmsBookingSlot[] | string | null;
+      slot_offer_expires_at: Date | string | null;
+    }>(
+      `SELECT offered_slots, slot_offer_expires_at
+       FROM sms_conversations
+       WHERE id = $1 AND organisation_id = $2
+         AND status = 'human_handoff'
+         AND requires_human = TRUE
+         AND handoff_status IN ('pending', 'contacted')
+       LIMIT 1`,
+      [conversationId, organisationId],
+    );
+    const row = rows[0];
+    if (!row?.offered_slots || !row.slot_offer_expires_at) return null;
+
+    const expiresAt = new Date(
+      row.slot_offer_expires_at instanceof Date
+        ? row.slot_offer_expires_at.getTime()
+        : row.slot_offer_expires_at,
+    ).toISOString();
+    if (Date.parse(expiresAt) <= Date.now()) {
+      await this.clearBookingOffers(organisationId, conversationId);
+      return null;
+    }
+
+    try {
+      const slots = typeof row.offered_slots === 'string'
+        ? JSON.parse(row.offered_slots) as SmsBookingSlot[]
+        : row.offered_slots;
+      if (!Array.isArray(slots) || slots.length === 0 || slots.length > 5) return null;
+      return { slots, expiresAt };
+    } catch {
+      return null;
+    }
+  }
+
+  async clearBookingOffers(organisationId: string, conversationId: string): Promise<void> {
+    await this.database.query(
+      `UPDATE sms_conversations
+       SET offered_slots = NULL, slot_offer_expires_at = NULL, updated_at = NOW()
+       WHERE id = $1 AND organisation_id = $2`,
+      [conversationId, organisationId],
+    );
+  }
 
   async enqueueHumanReply(
     route: PhoneRoute,
