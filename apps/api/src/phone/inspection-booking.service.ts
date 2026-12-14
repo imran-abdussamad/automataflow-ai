@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { PhoneOutboxProcessor } from './phone-outbox.processor';
 import { PhoneRouteRegistry } from './phone-route.registry';
@@ -16,6 +16,8 @@ export type BookingInput = z.infer<typeof bookingInputSchema>;
 
 @Injectable()
 export class InspectionBookingService {
+  private readonly logger = new Logger(InspectionBookingService.name);
+
   constructor(
     private readonly handoffs: HandoffPersistenceService,
     private readonly calendar: CalendarProviderService,
@@ -72,9 +74,13 @@ export class InspectionBookingService {
     endsAt: string;
     timeZone: string;
     providerMode: 'mock' | 'google';
+    confirmationQueued: boolean;
   }> {
     const context = await this.handoffs.getBookingContext(organisationId, conversationId);
     const booking = this.parseBookingInput(input);
+    const route = await this.routes.findById(context.phoneRouteId, organisationId);
+    if (!route) throw new ConflictException('The phone route for this lead is disabled or unavailable');
+
     const reservation = await this.handoffs.reserveBooking(
       context,
       booking.startsAt,
@@ -82,11 +88,12 @@ export class InspectionBookingService {
       booking.timeZone,
     );
 
+    let eventId: string | null = null;
     try {
       const available = await this.calendar.isAvailable(booking.startsAt, booking.endsAt);
       if (!available) throw new ConflictException('Google Calendar reports that this inspection slot is busy');
 
-      const eventId = await this.calendar.createEvent({
+      eventId = await this.calendar.createEvent({
         summary: 'Roof inspection — ' + context.propertyAddress,
         description: [
           'AutomataFlow AI roofing inspection',
@@ -103,18 +110,33 @@ export class InspectionBookingService {
       });
 
       await this.handoffs.confirmBooking(organisationId, reservation.id, eventId);
-      const route = await this.routes.findById(context.phoneRouteId, organisationId);
-      if (!route) throw new Error('Phone route for booking confirmation could not be found');
+    } catch (error) {
+      await this.handoffs.failBooking(
+        organisationId,
+        reservation.id,
+        error instanceof Error ? error.message : 'Unknown calendar booking error',
+      );
+      if (eventId && this.calendar.mode === 'google') {
+        try {
+          await this.calendar.deleteEvent(eventId);
+        } catch {
+          this.logger.error('Google Calendar event cleanup failed for booking ' + reservation.id);
+        }
+      }
+      throw error;
+    }
 
-      const formattedStart = new Intl.DateTimeFormat('en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: booking.timeZone,
-      }).format(new Date(booking.startsAt));
-      const confirmation = 'Your roof inspection is booked for ' + formattedStart +
-        ' (' + booking.timeZone + '). Address: ' + context.propertyAddress +
-        '. Reply to this message if you need to make a change.';
+    const formattedStart = new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: booking.timeZone,
+    }).format(new Date(booking.startsAt));
+    const confirmation = 'Your roof inspection is booked for ' + formattedStart +
+      ' (' + booking.timeZone + '). Address: ' + context.propertyAddress +
+      '. Reply to this message if you need to make a change.';
 
+    let confirmationQueued = false;
+    try {
       const outboxId = await this.messages.enqueueBookingConfirmation(
         route,
         context.id,
@@ -122,23 +144,20 @@ export class InspectionBookingService {
         context.customerNumber,
         confirmation,
       );
+      confirmationQueued = Boolean(outboxId);
       if (outboxId) await this.outbox.processById(outboxId);
-
-      return {
-        bookingId: reservation.id,
-        status: 'confirmed',
-        startsAt: booking.startsAt,
-        endsAt: booking.endsAt,
-        timeZone: booking.timeZone,
-        providerMode: this.calendar.mode,
-      };
-    } catch (error) {
-      await this.handoffs.failBooking(
-        organisationId,
-        reservation.id,
-        error instanceof Error ? error.message : 'Unknown calendar booking error',
-      );
-      throw error;
+    } catch {
+      this.logger.error('Inspection was booked but confirmation SMS could not be queued for booking ' + reservation.id);
     }
+
+    return {
+      bookingId: reservation.id,
+      status: 'confirmed',
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      timeZone: booking.timeZone,
+      providerMode: this.calendar.mode,
+      confirmationQueued,
+    };
   }
 }
