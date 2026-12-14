@@ -7,7 +7,7 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "lint": "eslint .",
-    "test": "pnpm build && node --test test/*.cjs",
+    "test": "pnpm build && node --test --test-concurrency=1 test/*.cjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
