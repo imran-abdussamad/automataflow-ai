@@ -7,10 +7,10 @@ import MotionEffects from './components/motion-effects';
 import './product-preview.css';
 const faqs = [
   { q: 'Does AutomataFlow replace my current business number?', a: 'Not necessarily. The system is being built to support both a dedicated Twilio number and compatible call-forwarding setups. We will confirm the best configuration for your phone provider before onboarding.' },
-  { q: 'Do homeowners need to download an app?', a: 'No. The initial customer experience is SMS-based. Homeowners can reply using the text messaging app already on their phone.' },
+  { q: 'Do homeowners need to download an app?', a: 'No. Homeowners can reply using the messaging app already on their phone.' },
   { q: 'What happens when someone reports an active leak?', a: 'The lead is flagged as an emergency, routed away from automated self-booking, and an alert is sent to the configured business contact. Your team remains responsible for contacting the homeowner and deciding the appropriate response.' },
   { q: 'Can it book directly into Google Calendar?', a: 'Google Calendar booking is part of the current implementation. Live calendar connection and appointment creation are being verified in a controlled pilot before general availability.' },
-  { q: 'Is the product available now?', a: 'We are preparing an early-access pilot. The development implementation is in place, but live phone and calendar workflows still need real-world verification. We will be transparent about readiness during the demo.' },
+  { q: 'Is the product available now?', a: 'We’re preparing an early-access pilot. We’re still testing live calls and calendar bookings before opening access to more roofing teams.' },
   { q: 'Are phone and SMS charges included?', a: 'Any third-party phone number, carrier or SMS usage charges will be explained before onboarding. They may be separate from the software subscription.' },
 ];
 
@@ -96,7 +96,12 @@ export default function Home() {
       </div>
     </section>
     <section className="dc-band dc-split" id="pricing" data-reveal>
-      <div><small>Early access pricing</small><h2>One plan for your <em>roofing team.</em></h2><p>Includes two-way texting, lead qualification, urgent alerts, inspection booking and a shared inbox.</p></div>
+      <div><small>Early access pricing</small><h2>One plan for your <em>roofing team.</em></h2><ul className="dc-includes">
+        <li><Icon name="check"/>Two-way texting after missed calls</li>
+        <li><Icon name="check"/>Job details and conversations in one inbox</li>
+        <li><Icon name="check"/>Team alerts for active leaks</li>
+        <li><Icon name="check"/>Inspection scheduling by text</li>
+      </ul></div>
       <div className="dc-plan">
         <small>Proposed subscription</small>
         <div><strong>$297</strong> / month</div>
@@ -109,7 +114,7 @@ export default function Home() {
       <div>{faqs.map(({q,a})=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
     {active && <section id="demo" className="dc-band dc-split"><h2>Book a walkthrough.</h2><DemoRequestForm/></section>}
-    {!active && <section className="dc-end"><h2>See a missed call become <em>a booking.</em></h2><VideoDemo/></section>}
+    {!active && <section className="dc-end"><h2>See a missed call become <em>a booking.</em></h2><p>Watch the 64-second walkthrough. No signup required.</p><VideoDemo/></section>}
     <footer><Brand/><span>© {new Date().getFullYear()} AutomataFlow AI</span><a href="/login">Operator login</a></footer>
   </main>;
 }

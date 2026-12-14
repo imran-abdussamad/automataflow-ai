@@ -2,50 +2,70 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+const cycleMs = 12_000;
+const arrivals = [200, 1350, 2600, 3950, 4900, 5300];
+
 export default function PhonePreview({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLElement>(null);
-  const [phase, setPhase] = useState<'static' | 'waiting' | 'playing'>('static');
+  const [paused, setPaused] = useState(false);
+  const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    const chat = frame.current?.querySelector('.dc-chat');
-    if (!chat || !('IntersectionObserver' in window)) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !reduced.matches) {
-        setPhase('playing');
-        observer.disconnect();
-      }
-    }, { threshold: .3 });
+    const root = frame.current;
+    const chat = root?.querySelector('.dc-chat');
+    if (!root || !chat || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
 
-    function setup() {
-      observer.disconnect();
-      if (reduced.matches) setPhase('static');
-      else if (chat) {
-        setPhase('waiting');
-        observer.observe(chat);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const animations: Animation[] = [];
+    let visible = false;
+    function updatePlayback() {
+      for (const animation of animations) {
+        if (visible && !document.hidden && !paused) animation.play();
+        else animation.pause();
       }
     }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .25;
+      updatePlayback();
+    }, { threshold: .25 });
+
+    const setup = () => {
+      animations.splice(0).forEach(animation => animation.cancel());
+      setEnabled(!reduced.matches);
+      if (reduced.matches || paused) return;
+
+      // Use one timeline so all bubbles fade together after the booking stays in view.
+      root.querySelectorAll('.dc-chat span, .dc-outcome').forEach((element, index) => {
+        const start = arrivals[index] ?? 5300;
+        animations.push(element.animate([
+          { offset: 0, opacity: 0 },
+          { offset: start / cycleMs, opacity: 0, transform: 'translateY(10px) scale(.94)', easing: 'ease-out' },
+          { offset: (start + 380) / cycleMs, opacity: 1, transform: 'none' },
+          { offset: .97, opacity: 1 },
+          { offset: 1, opacity: 0 },
+        ], { duration: cycleMs, iterations: Infinity }));
+      });
+      updatePlayback();
+    };
     setup();
+    observer.observe(chat);
+    document.addEventListener('visibilitychange', updatePlayback);
     reduced.addEventListener('change', setup);
     return () => {
-      reduced.removeEventListener('change', setup);
       observer.disconnect();
+      document.removeEventListener('visibilitychange', updatePlayback);
+      reduced.removeEventListener('change', setup);
+      animations.forEach(animation => animation.cancel());
     };
-  }, []);
+  }, [paused]);
 
-  function replay() {
-    frame.current?.querySelector('.dc-chat')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    frame.current?.getAnimations({ subtree: true }).forEach(animation => {
-      if (!(animation instanceof CSSAnimation) || animation.animationName !== 'dc-pop') return;
-      animation.currentTime = 0;
-      animation.play();
-    });
-  }
-
-  return <figure ref={frame} id="preview" data-phase={phase} aria-label="Example of a missed call followed by an SMS booking">
+  return <figure ref={frame} id="preview" aria-label="SMS preview of a missed call followed by an inspection booking">
     {children}
-    <figcaption>Example lead activity
-      {phase === 'playing' && <button type="button" onClick={replay} aria-label="Replay SMS conversation">↻ Replay</button>}
-    </figcaption>
+    {enabled && <button type="button" className="dc-motion" onClick={() => setPaused(value => !value)}
+      aria-label={paused ? 'Play conversation animation' : 'Pause conversation animation'}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d={paused ? 'M4 2v12l10-6z' : 'M3 2h3v12H3zm7 0h3v12h-3z'}/>
+      </svg>
+    </button>}
   </figure>;
 }
