@@ -101,6 +101,38 @@ Use real provisioned E.164 numbers only in a secured production database. Never 
 
 The Twilio number used as sender must support SMS to the destination country. US application-to-person messaging may require A2P 10DLC registration or other sender registration depending on number type and traffic.
 
+## Human handoff and inspection booking API
+
+The operator handoff API is protected by an Authorization: Bearer token. Configure DASHBOARD_API_TOKEN with a cryptographically random value of at least 32 characters. Do not place this token in browser JavaScript, public pages, mobile apps, or logs. These endpoints are currently intended for a trusted single-operator pilot; they are not a substitute for user login, per-tenant API keys, role-based access, or a customer-facing dashboard session.
+
+Every request must include the organisation UUID and the bearer token:
+
+    Authorization: Bearer YOUR_DASHBOARD_API_TOKEN
+
+Endpoints:
+- GET /api/v1/dashboard/handoffs?organisationId=ORGANISATION_UUID — lists up to 100 pending/contacted handoffs, prioritising emergency and urgent leads.
+- GET /api/v1/dashboard/handoffs/CONVERSATION_UUID/messages?organisationId=ORGANISATION_UUID — reads the conversation transcript.
+- PATCH /api/v1/dashboard/handoffs/CONVERSATION_UUID/status — body: {"organisationId":"...","status":"contacted"}; also accepts pending or dismissed.
+- POST /api/v1/dashboard/handoffs/CONVERSATION_UUID/availability — body: {"organisationId":"...","startsAt":"2027-01-05T15:00:00Z","endsAt":"2027-01-05T15:30:00Z","timeZone":"America/Chicago"}.
+- POST /api/v1/dashboard/handoffs/CONVERSATION_UUID/book — same body as availability. The API reserves the slot, checks the calendar, creates the event, marks the lead booked, and queues an SMS confirmation.
+
+Inspection times must be in the future and last between 15 minutes and 3 hours. Use an IANA time zone such as America/Chicago or Europe/London. Internal pending/confirmed reservations are serialised per organisation and overlapping slots are rejected. The Google Calendar free/busy check is repeated immediately before event creation; calendar events created before a database confirmation failure are best-effort deleted.
+
+After a booking is confirmed, the lead is removed from the active handoff queue and an idempotent customer confirmation is placed in the durable SMS outbox. A successful booking response includes confirmationQueued; this means the SMS was persisted for delivery, not necessarily delivered. In mock phone mode no real SMS is sent.
+
+## Google Calendar configuration
+
+Calendar mode defaults to mock. Mock mode reports availability and creates a synthetic event ID for free testing; it does not write to a real calendar.
+
+For a single-calendar pilot:
+1. Enable the Google Calendar API in a Google Cloud project.
+2. Create an OAuth client and obtain a refresh token with the "https://www.googleapis.com/auth/calendar.freebusy" and "https://www.googleapis.com/auth/calendar.events" scopes.
+3. Share the target Google Calendar with the Google account authorised by that OAuth refresh token, with permission to make changes to events.
+4. Set CALENDAR_PROVIDER_MODE=google, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN, and GOOGLE_CALENDAR_ID in the API host's secret environment.
+5. Restart the API and test availability and booking against a non-customer test calendar before using a live roofing calendar.
+
+The current provider uses one configured calendar for the pilot. Per-organisation OAuth connections, encrypted tenant token storage, calendar selection in the dashboard, rescheduling/cancellation, and event reconciliation are not implemented yet. Never commit OAuth credentials or refresh tokens.
+
 ## Persistent SMS outbox
 
 The API inserts a missed-call record and its SMS outbox row in one PostgreSQL transaction. Conversation replies are also persisted in sms_messages and linked to their outbox item. A worker attempts immediate delivery, then polls the outbox for retryable messages. Claims use row locks and SKIP LOCKED so separate API replicas do not process the same pending row concurrently.
