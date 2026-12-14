@@ -237,6 +237,47 @@ test('PostgreSQL handoff supports customer SMS slot selection, calendar booking,
       /slot is already reserved/i,
     );
 
+    const emergencyInbound = await messages.recordInbound(route, {
+      MessageSid: 'SM-EMERGENCY-' + randomUUID(),
+      From: '+1669' + suffix,
+      To: twilioNumber,
+      Body: 'Water is actively leaking into my home',
+    });
+    const emergencyConversation = {
+      ...emergencyInbound.conversation,
+      status: 'human_handoff',
+      damageType: 'roof_leak',
+      urgency: 'emergency',
+      activeLeak: true,
+      propertyAddress: '9 Emergency Street, Austin, TX 78701',
+      lastQuestion: 'none',
+      requiresHuman: true,
+    };
+    await messages.updateConversation(emergencyConversation);
+    const emergencyPayload = {
+      MessageSid: 'SM-EMERGENCY-ALERT-' + randomUUID(),
+      From: '+1669' + suffix,
+      To: twilioNumber,
+      Body: 'Emergency lead completed',
+    };
+    const beforeEmergencyAlert = sent.length;
+    assert.equal(
+      await coordinator.notifyEmergencyOwner(route, emergencyConversation, emergencyPayload),
+      true,
+    );
+    assert.equal(
+      await coordinator.notifyEmergencyOwner(route, emergencyConversation, emergencyPayload),
+      false,
+    );
+    assert.equal(sent.length, beforeEmergencyAlert + 1);
+    assert.equal(sent[sent.length - 1].to, route.forwardTo);
+    assert.match(sent[sent.length - 1].body, /URGENT ROOFING LEAD/i);
+    assert.match(sent[sent.length - 1].body, /9 Emergency Street/i);
+
+    const emergencyTranscript = await handoffs.listMessages(organisationId, emergencyConversation.id);
+    assert.equal(emergencyTranscript.length, 1);
+    assert.equal(emergencyTranscript[0].direction, 'inbound');
+
     await assert.rejects(
       bookingService.book(organisationId, conversation.id, input),
       /not awaiting human handoff/i,
