@@ -1,32 +1,53 @@
 # AutomataFlow AI
 
-An AI-powered business automation platform built around n8n, a TypeScript API, and a web dashboard.
+AI-powered missed-call recovery and inspection booking for roofing contractors.
 
-## Product modules
-- Customer Intelligence Agent: classifies enquiries, retrieves approved knowledge, drafts responses, and routes uncertain cases for human review.
-- Recruitment Intelligence Agent: extracts structured CV information and prepares evidence-based candidate summaries for recruiter review. It does not make final hiring decisions.
-- Business Operations Agent: classifies internal requests, routes tasks, requests approvals, and records execution outcomes.
+## One promise
+
+Every missed lead receives a reply in under 60 seconds and is guided towards booking an inspection. Actual delivery time depends on carrier, provider, and platform availability; bookings depend on customer choice and calendar availability.
+
+## MVP
+
+- Missed-call text-back.
+- Two-way SMS conversation foundation.
+- Roofing lead qualification: damage type, address, roof age, and urgency.
+- Priority escalation for active leaks.
+- Google Calendar inspection booking.
+- Quote follow-up sequences that stop when the customer replies.
+- Review request after a job is marked complete.
+- Weekly owner summary: leads, response time, and booked inspections.
+
+## Phone routing
+
+The phone integration supports two routing modes:
+
+1. Dedicated AutomataFlow number: Twilio answers the inbound call, dials the roofer, and sends a missed-call text when the dial attempt is unanswered, busy, failed, or canceled.
+2. Existing business number: the roofer's carrier conditionally forwards unanswered calls to a Twilio number. AutomataFlow sends the text without dialing the roofer again.
+
+Both modes use the same webhook and recovery service. Setup instructions are in docs/phone-integration.md.
 
 ## Architecture
-- Web: Next.js, React, TypeScript
-- API: NestJS, TypeScript
-- Automation: self-hosted n8n Community Edition
-- Database: PostgreSQL
-- AI: provider adapter with deterministic mock mode by default; OpenAI and Anthropic integrations are opt-in
+
+- Web: Next.js, React, TypeScript.
+- API: NestJS, TypeScript.
+- Phone: Twilio Voice webhooks and Messaging API.
+- Database target: PostgreSQL.
+- Automation: self-hosted n8n Community Edition.
+- AI: provider adapter with deterministic mock mode by default.
 
 ## Free-first development
-The initial development path works without paid AI API calls. Mock mode provides deterministic responses for development and tests. Hosting free tiers have limits; this project does not promise permanent zero-cost production hosting.
 
-## Security principles
-- Never commit secrets or real customer/candidate data.
-- Keep n8n editor access private and authenticated.
-- Validate and authenticate inbound webhooks.
-- Enforce organisation-level data isolation.
-- Require human approval for sensitive or externally visible actions.
-- Log correlation IDs and outcomes, not credentials or unnecessary personal data.
+The phone workflow defaults to mock mode and does not send real calls or SMS until explicitly configured. Local development and automated tests can run without paid AI or telephony usage. Live phone numbers, SMS, registration, and hosting may incur costs.
+
+## Security and production boundaries
+
+- Never commit secrets or real customer data.
+- Twilio webhooks must be signature-verified and served over HTTPS.
+- Do not enable unsigned webhook requests in production.
+- Use explicit customer consent, opt-out handling, and applicable messaging/telephony compliance.
+- Phone route configuration and webhook idempotency are currently prototype-level in-memory/environment configuration. Replace them with PostgreSQL-backed tenant records and a durable outbox before production.
+- Configure retries, delivery reconciliation, rate limits, authentication, tenant isolation, audit logging, and monitoring before onboarding real businesses.
 
 ## Project status
-Milestone 0: repository initialized.
-Milestone 1: infrastructure and application foundation in progress.
 
-See docs/architecture.md and docs/development.md.
+The active product direction is roofing lead recovery. The first phone integration slice supports both dedicated-number and existing-number conditional-forwarding flows. The wider SMS conversation, booking, quote follow-up, review, and owner reporting workflows are subsequent milestones.
