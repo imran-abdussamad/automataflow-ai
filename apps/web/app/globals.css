@@ -544,3 +544,73 @@
   .af-hero-modern .af-product-window{width:100%;border-radius:10px}
   .af-hero-modern .af-window-body{min-height:270px}
 }
+
+
+/* Premium motion system — scroll reveals, depth and restrained micro-interactions */
+html.af-motion-ready{scroll-behavior:smooth;scroll-padding-top:86px}
+html.af-motion-ready [data-reveal]{opacity:0;transform:translate3d(0,26px,0);transition:opacity .72s cubic-bezier(.2,.7,.2,1),transform .72s cubic-bezier(.2,.7,.2,1);will-change:opacity,transform}
+html.af-motion-ready [data-reveal="left"]{transform:translate3d(-30px,12px,0)}
+html.af-motion-ready [data-reveal="right"]{transform:translate3d(30px,12px,0)}
+html.af-motion-ready [data-reveal].is-visible{opacity:1;transform:translate3d(0,0,0);will-change:auto}
+.af-workflow-grid>[data-reveal]:nth-child(2),.af-capability-grid>[data-reveal]:nth-child(2){transition-delay:90ms}
+.af-workflow-grid>[data-reveal]:nth-child(3),.af-capability-grid>[data-reveal]:nth-child(3){transition-delay:180ms}
+.af-workflow-grid>[data-reveal]:nth-child(4),.af-capability-grid>[data-reveal]:nth-child(4){transition-delay:270ms}
+.af-capability-grid>[data-reveal]:nth-child(5){transition-delay:360ms}
+.af-capability-grid>[data-reveal]:nth-child(6){transition-delay:450ms}
+.af-problem-grid>[data-reveal]:nth-child(2){transition-delay:130ms}
+.af-hero-modern .af-hero-live i{animation:af-status-pulse 2.4s ease-in-out infinite}
+.af-hero-modern .af-hero:after{animation:af-ambient-pulse 10s ease-in-out infinite alternate}
+.af-hero-modern .af-orbit-two{transform-origin:center;animation:af-orbit-turn 48s linear infinite}
+.af-hero-modern .af-float-tag{animation:af-float-gentle 5.5s ease-in-out infinite}
+.af-hero-modern .af-tag-booking{animation-delay:-2.7s}
+.af-hero-modern .af-product-window{transform-origin:center;transition:box-shadow .45s ease,border-color .45s ease}
+.af-hero-modern .af-product-window:hover{border-color:#b4d8c0;box-shadow:0 42px 105px #0008,0 0 0 9px #ffffff0c}
+.af-dashboard-art .af-dash-float{animation:af-float-gentle 5s ease-in-out infinite}
+.af-dashboard-art .af-dash-window{transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s ease}
+.af-dashboard-art .af-dash-window:hover{transform:translateY(-5px);box-shadow:0 35px 80px #0005}
+.af-workflow-card,.af-capability-card,.af-problem-card,.af-price-card,.af-demo-panel{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease,border-color .35s ease}
+.af-workflow-card:hover,.af-capability-card:hover{transform:translateY(-6px);border-color:#c7dfce;box-shadow:0 22px 48px #173e2516}
+.af-problem-card:hover{transform:translateY(-4px);box-shadow:0 22px 50px #0928191b}
+.af-capability-icon,.af-workflow-icon,.af-problem-illustration>span{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease}
+.af-capability-card:hover .af-capability-icon,.af-workflow-card:hover .af-workflow-icon{transform:translateY(-3px) rotate(-5deg) scale(1.06);box-shadow:0 8px 18px #163c2415}
+.af-problem-card:hover .af-phone-ring,.af-problem-card:hover .af-message-symbol{transform:scale(1.07) rotate(-4deg)}
+.af-problem-dark .af-phone-ring{animation:af-phone-pulse 3.5s ease-in-out infinite}
+.af-problem-green .af-message-symbol{animation:af-float-gentle 4.5s ease-in-out infinite}
+.af-button{transition:transform .22s ease,box-shadow .22s ease,background .22s ease,border-color .22s ease}
+.af-button:hover{transform:translateY(-3px);box-shadow:0 13px 28px #0a482b2b}
+.af-button:active{transform:translateY(-1px) scale(.985)}
+.af-site .af-arrow{transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+.af-site a:hover .af-arrow{transform:translate(3px,-3px)}
+.af-faq-list details{transition:background .25s ease,padding .25s ease}
+.af-faq-list details[open]{padding-inline:12px;background:#f6faf6}
+.af-faq-list details p{animation:af-faq-open .32s ease both}
+.af-faq-list summary span{transition:transform .3s cubic-bezier(.2,.7,.2,1),color .25s}
+.af-faq-list details[open] summary span{color:#1d9b61}
+.af-price-card:hover{transform:translateY(-4px);box-shadow:0 25px 65px #173e2515;border-color:#c9dfce}
+.af-demo-panel{box-shadow:0 24px 70px #0002}
+.af-demo-panel:hover{transform:translateY(-3px);box-shadow:0 30px 80px #0003}
+.af-demo-panel .lp-form-submit{transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.af-demo-panel .lp-form-submit:hover{transform:translateY(-2px);box-shadow:0 9px 22px #0c4b3130}
+.af-footer-main>div a{position:relative}
+.af-footer-main>div a:after{content:"";position:absolute;left:0;right:100%;bottom:-5px;height:1px;background:#80d7a5;transition:right .25s ease}
+.af-footer-main>div a:hover:after{right:0}
+.af-emergency-icon{animation:af-emergency-glow 3s ease-in-out infinite}
+@keyframes af-status-pulse{0%,100%{box-shadow:0 0 0 3px #a5edc11b}50%{box-shadow:0 0 0 7px #a5edc10b}}
+@keyframes af-ambient-pulse{0%{opacity:.55;transform:scale(.96)}100%{opacity:1;transform:scale(1.04)}}
+@keyframes af-orbit-turn{from{rotate:0deg}to{rotate:360deg}}
+@keyframes af-float-gentle{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@keyframes af-phone-pulse{0%,100%{box-shadow:0 0 0 0 #9be6b700}50%{box-shadow:0 0 0 10px #9be6b712}}
+@keyframes af-faq-open{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes af-emergency-glow{0%,100%{box-shadow:0 0 0 0 #b66a4920}50%{box-shadow:0 0 0 7px #b66a4900}}
+@media(min-width:761px){.af-hero-modern .af-product-window{animation:af-window-float 8s ease-in-out infinite}}
+@keyframes af-window-float{0%,100%{transform:perspective(1600px) rotateY(-3deg) rotateX(1deg) translateY(0)}50%{transform:perspective(1600px) rotateY(-3deg) rotateX(1deg) translateY(-7px)}}
+@media(max-width:760px){
+  html.af-motion-ready{scroll-padding-top:72px}
+  .af-hero-modern .af-float-tag{animation-duration:6.5s}
+  .af-price-card:hover,.af-demo-panel:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html.af-motion-ready{scroll-behavior:auto}
+  html.af-motion-ready [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}
+  .af-site *, .af-site *:before, .af-site *:after{animation:none!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
