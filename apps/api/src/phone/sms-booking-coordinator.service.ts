@@ -208,8 +208,9 @@ export class SmsBookingCoordinatorService {
     message: string,
   ): Promise<boolean> {
     const organisationId = route.organisationId;
-    const answer = message.trim().toLowerCase();
+    if (!state.requiresHuman) return false;
 
+    const answer = message.trim().toLowerCase();
     if (/^(call|call me|0|none|no|no thanks|different time|another time)\s*[.!]*$/i.test(answer)) {
       await this.persistence.clearBookingOffers(organisationId, state.id);
       await this.reply(route, state, payload,
