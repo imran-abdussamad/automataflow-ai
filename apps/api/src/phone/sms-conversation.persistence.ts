@@ -313,6 +313,31 @@ export class SmsConversationPersistenceService {
     });
   }
 
+  async enqueueOwnerAlert(
+    route: PhoneRoute,
+    conversationId: string,
+    ownerNumber: string,
+    body: string,
+  ): Promise<string | null> {
+    const rows = await this.database.query(
+      \`INSERT INTO sms_outbox (
+        organisation_id, phone_call_id, conversation_id, sms_message_id,
+        idempotency_key, to_number, from_number, body
+      ) VALUES ($1, NULL, $2, NULL, $3, $4, $5, $6)
+      ON CONFLICT (idempotency_key) DO NOTHING
+      RETURNING id\`,
+      [
+        route.organisationId,
+        conversationId,
+        route.organisationId + ':emergency-owner-alert:' + conversationId,
+        ownerNumber,
+        route.twilioNumber,
+        body,
+      ],
+    ) as unknown as InsertedRow[];
+    return rows[0]?.id ?? null;
+  }
+
   async enqueueBookingConfirmation(
     route: PhoneRoute,
     conversationId: string,
