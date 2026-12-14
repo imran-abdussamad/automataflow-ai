@@ -9,13 +9,16 @@ const { HandoffPersistenceService } = require('../dist/phone/handoff-persistence
 const { CalendarProviderService } = require('../dist/phone/calendar-provider.service');
 const { InspectionBookingService } = require('../dist/phone/inspection-booking.service');
 const { HandoffMessagingService } = require('../dist/phone/handoff-messaging.service');
+const { SmsBookingCoordinatorService } = require('../dist/phone/sms-booking-coordinator.service');
 const { PhoneOutboxProcessor } = require('../dist/phone/phone-outbox.processor');
 
-test('PostgreSQL handoff queue books an inspection in mock calendar and queues confirmation SMS', {
+test('PostgreSQL handoff supports customer SMS slot selection, calendar booking, and confirmation', {
   skip: !process.env.DATABASE_URL,
 }, async () => {
   const originalMode = process.env.CALENDAR_PROVIDER_MODE;
+  const originalTimeZone = process.env.BOOKING_TIME_ZONE;
   process.env.CALENDAR_PROVIDER_MODE = 'mock';
+  process.env.BOOKING_TIME_ZONE = 'UTC';
   const database = new DatabaseService();
   await database.onModuleInit();
 
@@ -104,7 +107,7 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     );
 
     const startsAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
-    startsAt.setUTCMinutes(0, 0, 0);
+    startsAt.setUTCHours(2, 0, 0, 0);
     const endsAt = new Date(startsAt.getTime() + 30 * 60 * 1000);
     const input = {
       startsAt: startsAt.toISOString(),
@@ -141,13 +144,14 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     assert.equal(rows[0].handoff_status, 'booked');
     assert.equal(rows[0].requires_human, false);
 
+    const secondCaller = '+1667' + suffix;
     const secondInbound = await messages.recordInbound(route, {
       MessageSid: 'SM-HANDOFF-SECOND-' + randomUUID(),
-      From: '+1667' + suffix,
+      From: secondCaller,
       To: twilioNumber,
       Body: 'I need a roof repair',
     });
-    await messages.updateConversation({
+    const secondConversation = {
       ...secondInbound.conversation,
       status: 'human_handoff',
       damageType: 'roof_repair',
@@ -156,15 +160,80 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
       propertyAddress: '7 Other Street, Austin, TX 78701',
       lastQuestion: 'none',
       requiresHuman: true,
-    });
-    const secondAvailability = await bookingService.checkAvailability(
-      organisationId,
-      secondInbound.conversation.id,
-      input,
+    };
+    await messages.updateConversation(secondConversation);
+
+    const coordinator = new SmsBookingCoordinatorService(messages, bookingService, outbox);
+    const offerPayload = {
+      MessageSid: 'SM-OFFER-' + randomUUID(),
+      From: secondCaller,
+      To: twilioNumber,
+      Body: 'Here are inspection times',
+    };
+    const offered = await coordinator.offerSlots(route, secondConversation, offerPayload);
+    assert.equal(offered, true);
+    assert.match(sent[2].body, /Reply 1, 2, or 3 to book/i);
+
+    const slotOffer = await messages.getBookingOffers(organisationId, secondConversation.id);
+    assert.ok(slotOffer);
+    assert.equal(slotOffer.slots.length, 3);
+    assert.equal(slotOffer.slots[0].timeZone, 'UTC');
+
+    await coordinator.handleCustomerReply(
+      route,
+      secondConversation,
+      {
+        MessageSid: 'SM-SELECT-' + randomUUID(),
+        From: secondCaller,
+        To: twilioNumber,
+        Body: '1',
+      },
+      '1',
     );
-    assert.equal(secondAvailability.available, false);
+
+    assert.equal(sent.length, 4);
+    assert.equal(sent[3].to, secondCaller);
+    assert.match(sent[3].body, /roof inspection is booked/i);
+    assert.equal(await messages.getBookingOffers(organisationId, secondConversation.id), null);
+
+    const secondBookingRows = await database.query(
+      `SELECT b.status AS booking_status, c.handoff_status, c.requires_human
+       FROM inspection_bookings b
+       JOIN sms_conversations c ON c.id = b.conversation_id
+       WHERE b.conversation_id = $1`,
+      [secondConversation.id],
+    );
+    assert.equal(secondBookingRows[0].booking_status, 'confirmed');
+    assert.equal(secondBookingRows[0].handoff_status, 'booked');
+    assert.equal(secondBookingRows[0].requires_human, false);
+
+    const thirdInbound = await messages.recordInbound(route, {
+      MessageSid: 'SM-HANDOFF-THIRD-' + randomUUID(),
+      From: '+1668' + suffix,
+      To: twilioNumber,
+      Body: 'I need a roof repair',
+    });
+    const thirdConversation = {
+      ...thirdInbound.conversation,
+      status: 'human_handoff',
+      damageType: 'roof_repair',
+      urgency: 'routine',
+      activeLeak: false,
+      propertyAddress: '8 Other Street, Austin, TX 78701',
+      lastQuestion: 'none',
+      requiresHuman: true,
+    };
+    await messages.updateConversation(thirdConversation);
+
+    const selectedSlot = slotOffer.slots[0];
+    const selectedAvailability = await bookingService.checkAvailability(
+      organisationId,
+      thirdConversation.id,
+      selectedSlot,
+    );
+    assert.equal(selectedAvailability.available, false);
     await assert.rejects(
-      bookingService.book(organisationId, secondInbound.conversation.id, input),
+      bookingService.book(organisationId, thirdConversation.id, selectedSlot),
       /slot is already reserved/i,
     );
 
@@ -179,5 +248,7 @@ test('PostgreSQL handoff queue books an inspection in mock calendar and queues c
     await database.onModuleDestroy();
     if (originalMode === undefined) delete process.env.CALENDAR_PROVIDER_MODE;
     else process.env.CALENDAR_PROVIDER_MODE = originalMode;
+    if (originalTimeZone === undefined) delete process.env.BOOKING_TIME_ZONE;
+    else process.env.BOOKING_TIME_ZONE = originalTimeZone;
   }
 });
