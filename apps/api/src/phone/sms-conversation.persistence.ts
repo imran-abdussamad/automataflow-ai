@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { PhoneRoute } from './phone.types';
 import { InboundSmsResult, SmsConversationState, TwilioInboundSmsPayload } from './sms-conversation.types';
@@ -185,11 +185,11 @@ export class SmsConversationPersistenceService {
       ) as unknown as Array<{ status: string; requires_human: boolean; handoff_status: string }>;
       const conversation = conversationRows[0];
       if (!conversation || conversation.status === 'opted_out') {
-        throw new Error('Customer has opted out or the conversation no longer exists');
+        throw new ConflictException('Customer has opted out or the conversation no longer exists');
       }
       if (conversation.status !== 'human_handoff' || !conversation.requires_human ||
           !['pending', 'contacted'].includes(conversation.handoff_status)) {
-        throw new Error('This lead is not available for a team reply');
+        throw new ConflictException('This lead is not available for a team reply');
       }
 
       const messages = await transaction.unsafe(
