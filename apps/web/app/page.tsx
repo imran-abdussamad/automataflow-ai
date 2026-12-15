@@ -101,7 +101,7 @@ export default function Home() {
     <Calculator/>
     <Journey/>
     <section className="dc-photo photo-wide">
-      <div className="field-copy" data-reveal>
+      <div className="field-copy">
         <h2>When it’s urgent, <em>people take over.</em></h2>
         <p>An active leak skips routine booking. Your team gets the alert and decides how to respond.</p>
         <div className="dc-receipt"><Icon name="phone"/><div>Active leak reported<small>Team alerted for urgent follow-up</small></div></div>
@@ -121,7 +121,7 @@ export default function Home() {
       {proof && source && <blockquote>“{proof}”<cite>{source}</cite></blockquote>}
       {live && phone && <PhoneTrial number={phone}/>}
     </section>
-    <section className="dc-band dc-split" id="pricing" data-reveal>
+    <section className="dc-band dc-split" id="pricing">
       <div><small>Early access pricing</small><h2>One plan for your <em>roofing team.</em></h2><ul className="dc-includes">
         <li><Icon name="check"/>Two-way texting after missed calls</li>
         <li><Icon name="check"/>Job details and conversations in one inbox</li>
@@ -135,7 +135,7 @@ export default function Home() {
         {active ? <a className="dc-btn" href="#demo">Request early access <Icon name="arrow"/></a> : <VideoDemo/>}
       </div>
     </section>
-    <section id="faq" className="dc-band dc-split" data-reveal>
+    <section id="faq" className="dc-band dc-split">
       <div><small>FAQ</small><h2>Common <em>questions.</em></h2></div>
       <div>{faqs.map(({q,a})=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>

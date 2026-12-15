@@ -46,35 +46,60 @@ export default function MotionEffects() {
   }, []);
 
   useEffect(() => {
-    const root = document.documentElement;
-    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-      targets.forEach((element) => element.classList.add('is-visible'));
-      return;
+    if (!('IntersectionObserver' in window) || !Element.prototype.animate) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const targets = document.querySelectorAll<HTMLElement>([
+      '.dc .assurances', '.dc #preview', '.dc .dc-band > div:first-child',
+      '.dc .cases > div', '.dc .result', '.dc .story-phone', '.dc .story-steps article',
+      '.dc .field-copy', '.dc .desk', '.dc .compare thead', '.dc .compare tbody tr',
+      '.dc .compare blockquote', '.dc .dc-plan', '.dc #faq details',
+      '.dc #demo form', '.dc .dc-end', '.dc footer'
+    ].join(','));
+    const running = new Map<Element, Animation>();
+    function stop() {
+      running.forEach(animation => animation.cancel());
+      running.clear();
     }
 
-    root.classList.add('af-motion-ready');
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            (entry.target as HTMLElement).classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
+    // Animate only on entry. Content stays readable before hydration and on observer failure.
+    const observer = new IntersectionObserver(entries => {
+      let order = 0;
+      for (const {target, isIntersecting, boundingClientRect} of entries) {
+        // Translation can briefly move an entering card across the observer boundary.
+        if (running.has(target)) continue;
+        if (!isIntersecting || reduced.matches || target.matches(':focus-within')) continue;
+        const compact = target.matches('tr, details, .assurances');
+        const lift = compact ? 20 : 42;
+        const offset = boundingClientRect.bottom < innerHeight / 2 ? -lift : lift;
+        const animation = target.animate([
+          { opacity: 0, translate: '0 ' + offset + 'px' },
+          { opacity: getComputedStyle(target).opacity, translate: '0 0' }
+        ], {
+          duration: compact ? 580 : 760,
+          delay: Math.min(order++, 3) * 95,
+          easing: 'cubic-bezier(.2,.75,.22,1)',
+          fill: 'backwards'
         });
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -48px 0px' },
-    );
-
-    targets.forEach((element) => observer.observe(element));
-
-    return () => {
+        animation.id = 'section-entrance';
+        running.set(target, animation);
+        animation.onfinish = () => {
+          if (running.get(target) === animation) running.delete(target);
+        };
+      }
+    }, { rootMargin: '0px 0px -24px 0px' });
+    function configure() {
       observer.disconnect();
-      root.classList.remove('af-motion-ready');
+      stop();
+      if (!reduced.matches) targets.forEach(target => observer.observe(target));
+    }
+    configure();
+    reduced.addEventListener('change', configure);
+    return () => {
+      reduced.removeEventListener('change', configure);
+      observer.disconnect();
+      stop();
     };
   }, []);
 
   return null;
 }
-
