@@ -144,7 +144,7 @@ export default function Home() {
         {booking && <a href={booking}>Choose a walkthrough time →</a>}
         {support && <p><a href={'mailto:'+support}>{support}</a></p>}
       </div><DemoRequestForm/></section>}
-    {!active && <section className="dc-end"><h2>See a missed call become <em>a booking.</em></h2><p>Watch the 64-second walkthrough. No signup required.</p><VideoDemo/></section>}
+    {!active && <section className="dc-end"><h2>See a missed call become <em>a booking.</em></h2><p>Watch the walkthrough. No signup required.</p><VideoDemo/></section>}
     <footer><Brand/>{founder && <span>Founded by {founder}</span>}<Policies/>
       <a href={active ? '#demo' : support ? 'mailto:'+support : '#faq'}>{active || support ? 'Contact & support' : 'FAQ'}</a><span>© {new Date().getFullYear()} AutomataFlow AI</span></footer>
   </main>;

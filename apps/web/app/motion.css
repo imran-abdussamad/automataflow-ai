@@ -128,3 +128,6 @@
   .dc .story-steps article { opacity:1; }
 }
 @media (prefers-reduced-motion:no-preference) { .dc .lead-status { animation:dc-rise .35s ease-out backwards; } }
+
+/* Keep the phone clear during playback. Show the control for keyboard users and on pause. */
+.dc #preview[data-paused="false"] .dc-motion:not(:focus-visible) { opacity: 0; }

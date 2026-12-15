@@ -69,7 +69,7 @@ export default function PhonePreview({ children }: { children: ReactNode }) {
 
   return <figure ref={frame} id="preview" data-paused={paused} aria-label="SMS preview of a missed call followed by an inspection booking">
     {children}
-    {enabled && <button type="button" className="dc-motion" onClick={() => setPaused(value => !value)}
+    {enabled && <button type="button" className="dc-motion" title={paused ? "Play conversation" : "Pause conversation"} onClick={() => setPaused(value => !value)}
       aria-label={paused ? 'Play conversation animation' : 'Pause conversation animation'}>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
         <path d={paused ? 'M4 2v12l10-6z' : 'M3 2h3v12H3zm7 0h3v12h-3z'}/>
