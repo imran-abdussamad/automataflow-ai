@@ -12,3 +12,11 @@ export function demoWebhook(): URL | null {
   }
   return null;
 }
+
+export function bookingPage() {
+  try {
+    const url = new URL(process.env.DEMO_BOOKING_URL || '');
+    if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+  } catch { /* Booking by preference only. */ }
+  return '';
+}

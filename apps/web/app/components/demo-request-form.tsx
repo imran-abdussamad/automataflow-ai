@@ -1,12 +1,19 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useState, useEffect } from 'react';
 
 type FormState = 'idle' | 'submitting' | 'success' | 'error';
 
 export default function DemoRequestForm() {
   const [state, setState] = useState<FormState>('idle');
+  const [purpose, setPurpose] = useState('Early access');
   const [message, setMessage] = useState('');
+
+  const [today, setToday] = useState('');
+  useEffect(() => {
+    const now = new Date();
+    setToday(new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10));
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,6 +36,10 @@ export default function DemoRequestForm() {
           businessName: data.get('businessName'),
           email: data.get('email'),
           phone: data.get('phone'),
+          purpose,
+          monthlyMissedCalls: data.get('monthlyMissedCalls'),
+          preferredDate: data.get('preferredDate'),
+          note: data.get('note'),
           website: data.get('website'),
           consent: data.get('consent') === 'on',
         }),
@@ -53,7 +64,7 @@ export default function DemoRequestForm() {
     return (
       <div className="af-request-result" role="status">
         <h3>Request received</h3>
-        <p>We’ll follow up at your work email to arrange the walkthrough.</p>
+        <p>Your request is saved. We’ll use your email for follow-up. Any preferred date still needs confirmation.</p>
         <a href="#preview">Preview the SMS conversation →</a>
       </div>
     );
@@ -61,16 +72,24 @@ export default function DemoRequestForm() {
 
   return (
     <form method="post" action="/api/demo-request" aria-busy={state === 'submitting'} className="lp-demo-form" onSubmit={handleSubmit}>
+      <label>How can we help?<select name="purpose" value={purpose} onChange={e=>setPurpose(e.target.value)}>
+        <option>Early access</option><option>Support</option><option>Privacy request</option>
+      </select></label>
       <div className="lp-form-row">
         <label>Full name<input name="name" autoComplete="name" placeholder="Your name" required maxLength={100} /></label>
-        <label>Business name<input name="businessName" autoComplete="organization" placeholder="Your roofing company" required maxLength={120} /></label>
+        <label>Business name<input name="businessName" autoComplete="organization" placeholder="Your roofing company" required={purpose === "Early access"} maxLength={120} /></label>
       </div>
       <label>Work email<input name="email" type="email" autoComplete="email" placeholder="you@yourcompany.com" required maxLength={254} /></label>
+      {purpose === "Early access" ? <>
       <label>Phone number <span className="lp-optional">(optional)</span><input name="phone" type="tel" autoComplete="tel" placeholder="+1 (555) 000-0000" maxLength={40} /></label>
-      <label className="lp-consent"><input type="checkbox" name="consent" required /><span>I agree to be contacted about an AutomataFlow AI demo and early-access pilot.</span></label>
+      <label>Estimated missed calls per month<input type="number" min="0" max="100000" name="monthlyMissedCalls" placeholder="Optional" /></label>
+      <label>Preferred walkthrough date (optional)<input type="date" name="preferredDate" min={today}/></label>
+      <small>We’ll confirm availability by email. Choosing a date does not reserve a time.</small>
+      </> : <label>What do you need help with?<textarea name="note" maxLength={500} required rows={4}/></label>}
+      <label className="lp-consent"><input type="checkbox" name="consent" required /><span>AutomataFlow AI may email me about this request. This does not sign me up for text messages.</span></label>
       <label className="lp-honeypot" aria-hidden="true">Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label>
       <button className="lp-button lp-form-submit" type="submit" disabled={state === 'submitting'}>
-        {state === 'submitting' ? 'Sending request…' : 'Request my demo'} <span>↗</span>
+        {state === 'submitting' ? 'Sending request…' : purpose === 'Early access' ? 'Request early access' : 'Send request'} <span>↗</span>
       </button>
       {message && <p className="lp-form-message lp-form-error" role="alert">{message}</p>}
       <small className="lp-form-privacy">Your details are used only to respond to this request. Please don’t include customer or sensitive property information.</small>

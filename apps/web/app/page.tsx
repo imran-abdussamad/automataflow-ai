@@ -1,10 +1,12 @@
 import ThemeSwitch from './components/theme-switch';
-import { demoWebhook } from './demo-config';
+import { Calculator, Workspace, Policies, PhoneTrial } from './components/landing-tools';
+import { bookingPage, demoWebhook } from './demo-config';
 import VideoDemo from './components/video-demo';
 import DemoRequestForm from './components/demo-request-form';
 import PhonePreview from './components/phone-preview';
 import MotionEffects from './components/motion-effects';
 import './product-preview.css';
+import './landing.css';
 const faqs = [
   { q: 'Does AutomataFlow replace my current business number?', a: 'Not necessarily. The system is being built to support both a dedicated Twilio number and compatible call-forwarding setups. We will confirm the best configuration for your phone provider before onboarding.' },
   { q: 'Do homeowners need to download an app?', a: 'No. Homeowners can reply using the messaging app already on their phone.' },
@@ -65,24 +67,41 @@ const steps = [
 ] as const;
 
 export default function Home() {
-  const active = Boolean(demoWebhook());
+  const active = Boolean(process.env.DEMO_DATABASE_URL || process.env.BLOB_READ_WRITE_TOKEN || demoWebhook());
+  const booking = bookingPage();
+  const support = process.env.SUPPORT_EMAIL?.trim();
+  const founder = process.env.PUBLIC_FOUNDER_NAME?.trim();
+  const phone = process.env.DEMO_SMS_NUMBER?.trim();
+  const live = process.env.DEMO_SMS_ENABLED === 'true' && phone && /^\+[1-9]\d{7,14}$/.test(phone);
+  const proof = process.env.APPROVED_CUSTOMER_QUOTE?.trim();
+  const source = process.env.APPROVED_CUSTOMER_ATTRIBUTION?.trim();
   const target = active ? '#demo' : '#preview';
   return <main className="dc" id="top">
     <MotionEffects/>
     <header><div className="dc-nav">
       <Brand/>
-      <nav><a href="#preview">Product</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
-      <div className="dc-actions"><ThemeSwitch/><a href="/login">Log in</a><a className="dc-btn" href={active ? target : '#pricing'}>{active ? 'Get early access' : 'View pricing'} <Icon name="arrow"/></a></div>
+      <nav><a href="#workspace">Product</a><a href="#calculator">Calculator</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+      <div className="dc-actions"><ThemeSwitch/><a href="/login">Log in</a><a className="dc-btn" href={active ? target : '#pricing'}>{active ? 'Request early access' : 'View pricing'} <Icon name="arrow"/></a></div>
     </div></header>
     <section className="dc-hero">
       <div className="dc-intro">
       <div className="dc-pill"><i/> Early access for roofing teams</div>
-      <h1>Turn missed calls into<br/><span>booked roof inspections.</span></h1>
-      <p>AutomataFlow texts missed callers, collects job details and books inspections while your crew stays on the roof.</p>
-      <div className="dc-actions"><a className="dc-btn" href={target}>{active ? 'Get early access' : 'Preview the product'} <Icon name="arrow"/></a><VideoDemo/></div>
+      <h1>Stop losing roofing jobs<br/> <span>to missed calls.</span></h1>
+      <p>AutomataFlow texts missed callers, asks about the damage and helps homeowners book inspections while your crew stays on the roof.</p>
+      <div className="dc-actions"><a className="dc-btn" href={target}>{active ? 'Request early access' : 'Preview the product'} <Icon name="arrow"/></a><VideoDemo/></div>
+      <ul className="assurances">{['No app for homeowners','Built for roofers','Urgent leaks go to your team'].map(text=><li key={text}><Icon name="check"/>{text}</li>)}</ul>
       </div>
       <Preview/>
     </section>
+    <section className="dc-band problems">
+      <div><small>When you can’t pick up</small><h2>Who gets the <em>next call?</em></h2></div>
+      <div className="cases">{[
+        ['roof','On the roof','You’re replacing shingles when a homeowner calls. A text gives them a way to explain the damage right away.'],
+        ['calendar','After hours','A caller needs an estimate after the office closes. They can choose an available inspection time by text.'],
+        ['phone','After a storm','Calls arrive together. An active leak is flagged for a person, so it doesn’t wait behind routine estimates.']
+      ].map(([icon,title,text])=><div key={icon}><Icon name={icon as keyof typeof paths}/><h3>{title}</h3><p>{text}</p></div>)}</div>
+    </section>
+    <Calculator/>
     <section className="dc-band dc-split" id="how-it-works">
       <div data-reveal>
         <small>How it works</small>
@@ -95,6 +114,20 @@ export default function Home() {
         <div className="dc-receipt"><Icon name="phone"/><div>Active leak reported<small>Team alerted for urgent follow-up</small></div></div>
       </div>
     </section>
+    <Workspace/>
+    <section className="dc-band compare">
+      <div><small>Side by side</small><h2>What changes for <em>your crew?</em></h2></div>
+      <table><thead><tr><th scope="col">Manual follow-up</th><th scope="col">With AutomataFlow</th></tr></thead>
+      <tbody>{[
+        ['Call back when you’re free','An automatic text starts the conversation'],
+        ['Collect job details over the phone','The homeowner texts the issue and address'],
+        ['Trade calls to find a time','Offer available inspection times by text'],
+        ['Listen through voicemails for emergencies','Get an alert when a caller reports an active leak'],
+        ['Piece together notes from different phones','Review the conversation in one shared inbox']
+      ].map(([before,after])=><tr key={before}><td>{before}</td><td>{after}</td></tr>)}</tbody></table>
+      {proof && source && <blockquote>“{proof}”<cite>{source}</cite></blockquote>}
+      {live && phone && <PhoneTrial number={phone}/>}
+    </section>
     <section className="dc-band dc-split" id="pricing" data-reveal>
       <div><small>Early access pricing</small><h2>One plan for your <em>roofing team.</em></h2><ul className="dc-includes">
         <li><Icon name="check"/>Two-way texting after missed calls</li>
@@ -105,16 +138,21 @@ export default function Home() {
       <div className="dc-plan">
         <small>Proposed subscription</small>
         <div><strong>$297</strong> / month</div>
-        <p>$300 one-time setup. Phone and messaging charges may apply. We’ll confirm costs before onboarding.</p>
-        {active ? <a className="dc-btn" href="#demo">Request a demo <Icon name="arrow"/></a> : <VideoDemo/>}
+        <p>About $9.90 a day over 30 days.</p><p>$300 one-time setup. Phone and messaging charges may apply. We’ll confirm costs before onboarding.</p>
+        {active ? <a className="dc-btn" href="#demo">Request early access <Icon name="arrow"/></a> : <VideoDemo/>}
       </div>
     </section>
     <section id="faq" className="dc-band dc-split" data-reveal>
       <div><small>FAQ</small><h2>Common <em>questions.</em></h2></div>
       <div>{faqs.map(({q,a})=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
     </section>
-    {active && <section id="demo" className="dc-band dc-split"><h2>Book a walkthrough.</h2><DemoRequestForm/></section>}
+    {active && <section id="demo" className="dc-band dc-split"><div><small>Request early access</small><h2>Let’s talk about <em>your crew.</em></h2>
+        <p>Tell us how you handle missed calls today. We’ll review your phone setup and discuss the pilot by email. No payment required.</p>
+        {booking && <a href={booking}>Choose a walkthrough time →</a>}
+        {support && <p><a href={'mailto:'+support}>{support}</a></p>}
+      </div><DemoRequestForm/></section>}
     {!active && <section className="dc-end"><h2>See a missed call become <em>a booking.</em></h2><p>Watch the 64-second walkthrough. No signup required.</p><VideoDemo/></section>}
-    <footer><Brand/><span>© {new Date().getFullYear()} AutomataFlow AI</span><a href="/login">Operator login</a></footer>
+    <footer><Brand/>{founder && <span>Founded by {founder}</span>}<Policies/>
+      <a href={active ? '#demo' : support ? 'mailto:'+support : '#faq'}>{active || support ? 'Contact & support' : 'FAQ'}</a><span>© {new Date().getFullYear()} AutomataFlow AI</span><a href="/login">Operator login</a></footer>
   </main>;
 }
