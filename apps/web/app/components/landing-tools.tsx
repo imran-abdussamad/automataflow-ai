@@ -9,16 +9,40 @@ const fields = [
   { label: 'Average job value', max: 50000, step: 100 },
 ];
 
+function Amount({value}: {value:number}) {
+  const previous = useRef(value);
+  const [shown,setShown] = useState(value);
+  useEffect(()=>{
+    const from=previous.current;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || from===value) {
+      previous.current=value;
+      setShown(value);
+      return;
+    }
+    const start=performance.now();
+    let frame=0;
+    function tick(now:number) {
+      const progress=Math.min(1,Math.max(0,(now-start)/400));
+      previous.current=Math.round(value+(from-value)*Math.pow(1-progress,3));
+      setShown(previous.current);
+      if(progress<1) frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
+    return ()=>cancelAnimationFrame(frame);
+  },[value]);
+  return <output aria-label={usd.format(value)} aria-live="off">{usd.format(shown)}</output>;
+}
+
 export function Calculator() {
   const [values, setValues] = useState([10, 20, 5000]);
-  const jobs = 4 * values[0] * values[1] / 100;
-  const total = Math.round(jobs * values[2]);
-  const display = useRef<HTMLOutputElement>(null);
-  useEffect(() => {
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      display.current?.animate?.([{ transform: 'translateY(3px)', opacity: .8 }, { transform: 'none', opacity: 1 }], { duration: 180 });
-    }
-  }, [total]);
+  const [annual, setAnnual] = useState(false);
+  const [focus, setFocus] = useState<number|null>(null);
+  const weeks=annual?52:4;
+  const jobs=weeks*values[0]*values[1]/100;
+  const total=Math.round(jobs*values[2]);
+  const cost=297*(annual?12:1);
+  const scale=Math.max(total,cost);
+  const period=annual?'Annual':'Monthly';
   return <section id="calculator" className="dc-band dc-split estimate">
     <div>
       <small>Missed call calculator</small>
@@ -33,14 +57,79 @@ export function Calculator() {
       })}</div>
     </div>
     <div className="result">
-      <small>Potential job value over four weeks</small>
-      <output ref={display} aria-live="polite">{usd.format(total)}</output>
-      <p>{values[0]*4} missed enquiries × {values[1]}% × {usd.format(values[2])}</p>
+      <div className="period" role="group" aria-label="Estimate period">
+        {['Monthly','Annual'].map((text,i)=><button key={text} aria-pressed={period===text} onClick={()=>{setAnnual(!!i);setFocus(null);}}>{text}</button>)}
+      </div>
+      <small>{period} potential job value · {weeks} weeks</small>
+      <Amount value={total}/>
+      <p>{values[0]*weeks} missed enquiries × {values[1]}% × {usd.format(values[2])}</p>
+      <div className="value-chart" role="group" aria-label="Compare amounts. Select a bar for details.">
+        {[total,cost].map((amount,i)=><button key={i} aria-pressed={focus===i} onClick={()=>setFocus(focus===i?null:i)}>
+          {i?'Subscription':'Potential job value'}<strong>{usd.format(amount)}</strong>
+          <span><i style={{width:100*amount/scale+'%'}}/></span>
+        </button>)}
+      </div>
+      <p className="math-note">{focus===1 ? (annual?'12 months × $297.':'One month at $297.')+' Excludes $300 setup and usage charges.' :
+        focus===0 ? 'Weekly missed enquiries × '+weeks+' weeks × close rate × average job value.' :
+        'Select a bar for the calculation.'}</p>
       <hr/>
-      <p>These inputs represent {Number(jobs.toFixed(2))} potential jobs in four weeks. This estimate shows gross job value before costs. It does not predict recovered revenue or profit.</p>
-      <a href="#pricing">Compare with the $297 monthly plan →</a>
+      <p>{Number(jobs.toFixed(2))} potential jobs in {weeks} weeks. This is gross job value before costs, not a forecast of recovered revenue or profit.</p>
+      <a href="#pricing">See plan and setup fees →</a>
     </div>
   </section>;
+}
+
+const activity = [
+  ['Missed call', 'Jordan Miller', '9:38 AM'],
+  ['New SMS', 'Missing shingles after the storm', '9:39 AM'],
+  ['Qualified', '25 Oak Street · No active leak', '9:40 AM'],
+  ['Booked', 'Thursday · 9 AM inspection', '9:41 AM'],
+];
+
+function Activity({step,setStep}:{step:number;setStep:(step:number)=>void}) {
+  const bar=useRef<HTMLDivElement>(null);
+
+  const [run,setRun]=useState(0);
+  const [moving,setMoving]=useState(false);
+  useEffect(()=>{
+    const el=bar.current;
+    if(!el || !('IntersectionObserver' in window)) return;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let timer=0;
+    let index=0;
+    let visible=false;
+    function schedule(){
+      clearTimeout(timer);
+      if(reduced.matches){setStep(3);setMoving(false);return;}
+      if(!visible || document.hidden || index>=3) return;
+      setMoving(true);
+      setStep(index);
+      timer=window.setTimeout(()=>{index++;setStep(index);if(index===3)setMoving(false);schedule();},1800);
+    }
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule();});
+    observer.observe(el);
+    document.addEventListener('visibilitychange',schedule);
+    reduced.addEventListener('change',schedule);
+    return ()=>{clearTimeout(timer);observer.disconnect();document.removeEventListener('visibilitychange',schedule);reduced.removeEventListener('change',schedule);};
+  },[run,setStep]);
+  const [status,body,time]=activity[step];
+  return <div className="activity" ref={bar}>
+    <div key={step}><strong>{status}</strong><span>{body}</span><time>{time}</time></div>
+    <button disabled={moving} onClick={()=>setRun(v=>v+1)} aria-label="Run example lead sequence again">{moving?(step+1)+' / 4':'↻'}</button>
+  </div>;
+}
+
+function WeeklyChart() {
+  const [day,setDay]=useState(0);
+  const labels=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const counts=[3,2,4,2,3,3,1];
+  const booked=[1,1,2,0,1,2,0];
+  return <div className="weekly">
+    <b>{labels[day]} · {counts[day]} enquiries · {booked[day]} booked</b>
+    <div>{labels.map((label,i)=><button key={label} aria-pressed={i===day} onClick={()=>setDay(i)}>
+      <i style={{height:counts[i]*22}}/><i style={{height:booked[i]*22}}/><span style={{display:"block"}}>{label}</span>
+    </button>)}</div>
+  </div>;
 }
 
 const leads = [
@@ -52,28 +141,32 @@ const views = ['Lead inbox','Conversations','Inspections','Urgent leads','Report
 export function Workspace() {
   const [view, select] = useState(0);
   const [index, pick] = useState(0);
+  const [step,setStep]=useState(3);
   const lead = leads[index];
+  const inbox = leads.map((row,i)=>i===1 && index!==1 && view===0 && step<3 ? {...row,status:["New","Replied","Qualified"][step],issue:step===0?"Missed call":row.issue} : row);
   return <section className="dc-band tour" id="workspace">
     <div><small>Operator dashboard</small><h2>See what needs <em>your attention.</em></h2></div>
     <div className="desk">
       <div className="desk-title"><b>Summit Roofing</b><span>Interactive preview · Illustrative data</span></div>
+      <Activity step={step} setStep={setStep}/>
       <div className="views" role="group" aria-label="Dashboard views">{views.map((item,i) =>
         <button key={item} aria-pressed={i===view} onClick={()=>{select(i); if(i===2) pick(1); if(i===3) pick(0);}}>{item}</button>)}</div>
       {view===4 ? <div key="reports" className="metrics">
         <h3>Weekly owner summary</h3>
         {[['New enquiries','18'],['Average first reply','48 sec'],['Inspections booked','7']].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}
+        <WeeklyChart/>
         <p>Example week for a fictional roofing team. Actual response times depend on carrier delivery and availability.</p>
       </div> : <div className="desk-body">
-        <div role="group" aria-label="Select a lead">{leads.map((row,i)=>
+        <div role="group" aria-label="Select a lead">{inbox.map((row,i)=>
           (view===2 && i!==1)||(view===3 && i!==0) ? null :
           <button key={row.name} aria-pressed={i===index} onClick={()=>pick(i)}>
-            <b>{row.name}</b><span>{row.time}</span><span>{row.issue}</span><strong>{row.status}</strong>
+            <b>{row.name}</b><span>{row.time}</span><span>{row.issue}</span><strong key={row.status} className="lead-status" data-status={row.status}>{row.status}</strong>
           </button>)}</div>
         <div className="lead" key={view+'-'+index} aria-live="polite">
           <small>{view===2?'Inspection schedule':view===3?'Human handoff':views[view]}</small>
           <h3>{lead.name}</h3><p>{lead.address} · {lead.issue}</p>
           {view===1 ? <><p className="bubble">Sorry we missed your call. How can we help with your roof?</p><p className="bubble reply">{lead.note}</p></> :
-          view===2 ? <p className="bubble">Thursday · 9:00–9:30 AM<br/>Roof inspection · SMS confirmed</p> : <blockquote>“{lead.note}”</blockquote>}
+          view===2 ? <div className="slots"><span>8:30 AM · Available</span><strong>9:00–9:30 AM · Jordan Miller</strong><span>9:30 AM · Available</span></div> : <blockquote>“{lead.note}”</blockquote>}
           <b>{lead.next}</b>
         </div>
       </div>}

@@ -7,6 +7,8 @@ import PhonePreview from './components/phone-preview';
 import MotionEffects from './components/motion-effects';
 import './product-preview.css';
 import './landing.css';
+import Journey from './components/journey';
+import './motion.css';
 const faqs = [
   { q: 'Does AutomataFlow replace my current business number?', a: 'Not necessarily. The system is being built to support both a dedicated Twilio number and compatible call-forwarding setups. We will confirm the best configuration for your phone provider before onboarding.' },
   { q: 'Do homeowners need to download an app?', a: 'No. Homeowners can reply using the messaging app already on their phone.' },
@@ -26,7 +28,7 @@ const paths = {
   check: 'M4 12l5 5L20 6',
 };
 function Icon({name}: {name: keyof typeof paths}) {
-  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>;
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path pathLength="1" d={paths[name]}/></svg>;
 }
 
 function Brand() {
@@ -46,25 +48,20 @@ function Preview() {
       <div className="dc-avatar"><Icon name="roof"/></div>
       <strong>Summit Roofing</strong>
       <small>Text message · SMS</small>
+      <div className="call-banner" aria-hidden="true"><Icon name="phone"/><span>Jordan Miller<b>Incoming call</b><b>Missed call</b></span></div>
       <div className="dc-chat">
-        <span>Sorry we missed your call! How can we help with your roof?</span>
-        <span>We lost a few shingles in the storm. Can you take a look?</span>
-        <span>We can inspect your roof on Thursday at 9 AM. Does that work?</span>
-        <span>Yes, Thursday works!</span>
-        <span>Booked! See you Thursday at 9 AM.</span>
+        <span><i aria-hidden="true"><b/><b/><b/></i><em>Sorry we missed your call! How can we help with your roof?</em></span>
+        <span><i aria-hidden="true"><b/><b/><b/></i><em>We lost a few shingles in the storm. Can you take a look?</em></span>
+        <span><i aria-hidden="true"><b/><b/><b/></i><em>We can inspect your roof on Thursday at 9 AM. Does that work?</em></span>
+        <span><i aria-hidden="true"><b/><b/><b/></i><em>Yes, Thursday works!</em></span>
+        <span><i aria-hidden="true"><b/><b/><b/></i><em>Booked! See you Thursday at 9 AM.</em></span>
       </div>
       <div className="dc-compose" aria-hidden="true"><b>+</b><span>Text message <Icon name="arrow"/></span></div>
       <div className="dc-home" aria-hidden="true"/>
     </div>
-    <div className="dc-glass dc-outcome"><small><Icon name="calendar"/> Inspection booked</small><strong>Thursday, 9 AM</strong><small>25 Oak Street</small></div>
+    <div className="dc-glass dc-outcome"><small><Icon name="check"/> Inspection booked</small><strong>Thursday, 9 AM</strong><small>25 Oak Street</small></div>
   </PhonePreview>;
 }
-
-const steps = [
-  ['phone', 'A call goes unanswered', 'Your crew is on a roof. AutomataFlow texts the caller so they can explain what happened.'],
-  ['sms', 'The homeowner replies', 'The conversation collects the address, damage details and urgency. Your team can read the full thread in one inbox.'],
-  ['calendar', 'The next step is clear', 'Homeowners can choose an inspection slot by text. An active leak alerts your team for a personal follow-up instead.'],
-] as const;
 
 export default function Home() {
   const active = Boolean(process.env.DEMO_DATABASE_URL || process.env.BLOB_READ_WRITE_TOKEN || demoWebhook());
@@ -78,7 +75,7 @@ export default function Home() {
   const target = active ? '#demo' : '#preview';
   return <main className="dc" id="top">
     <MotionEffects/>
-    <header><div className="dc-nav">
+    <header><div className="read-progress" aria-hidden="true"/><div className="dc-nav">
       <Brand/>
       <nav><a href="#workspace">Product</a><a href="#calculator">Calculator</a><a href="#how-it-works">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
       <div className="dc-actions"><ThemeSwitch/><a href="/login">Log in</a><a className="dc-btn" href={active ? target : '#pricing'}>{active ? 'Request early access' : 'View pricing'} <Icon name="arrow"/></a></div>
@@ -102,15 +99,11 @@ export default function Home() {
       ].map(([icon,title,text])=><div key={icon}><Icon name={icon as keyof typeof paths}/><h3>{title}</h3><p>{text}</p></div>)}</div>
     </section>
     <Calculator/>
-    <section className="dc-band dc-split" id="how-it-works">
-      <div data-reveal>
-        <small>How it works</small>
-        <h2>From the first text<br/> to the <em>site visit.</em></h2>
-        <div className="dc-steps">{steps.map(([icon,title,copy],i)=><article key={icon}>
-          <span>0{i+1}</span><div><h3>{title}</h3><p>{copy}</p></div>
-        </article>)}</div>
-      </div>
-      <div className="dc-photo">
+    <Journey/>
+    <section className="dc-photo photo-wide">
+      <div className="field-copy" data-reveal>
+        <h2>When it’s urgent, <em>people take over.</em></h2>
+        <p>An active leak skips routine booking. Your team gets the alert and decides how to respond.</p>
         <div className="dc-receipt"><Icon name="phone"/><div>Active leak reported<small>Team alerted for urgent follow-up</small></div></div>
       </div>
     </section>
@@ -153,6 +146,6 @@ export default function Home() {
       </div><DemoRequestForm/></section>}
     {!active && <section className="dc-end"><h2>See a missed call become <em>a booking.</em></h2><p>Watch the 64-second walkthrough. No signup required.</p><VideoDemo/></section>}
     <footer><Brand/>{founder && <span>Founded by {founder}</span>}<Policies/>
-      <a href={active ? '#demo' : support ? 'mailto:'+support : '#faq'}>{active || support ? 'Contact & support' : 'FAQ'}</a><span>© {new Date().getFullYear()} AutomataFlow AI</span><a href="/login">Operator login</a></footer>
+      <a href={active ? '#demo' : support ? 'mailto:'+support : '#faq'}>{active || support ? 'Contact & support' : 'FAQ'}</a><span>© {new Date().getFullYear()} AutomataFlow AI</span></footer>
   </main>;
 }

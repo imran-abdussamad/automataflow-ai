@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const cycleMs = 12_000;
-const arrivals = [200, 1350, 2600, 3950, 4900, 5300];
+const arrivals = [1800, 3000, 4350, 5600, 6700];
 
 export default function PhonePreview({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLElement>(null);
@@ -12,9 +12,7 @@ export default function PhonePreview({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const root = frame.current;
-    const chat = root?.querySelector('.dc-chat');
-    if (!root || !chat || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
-
+    if (!root || !('IntersectionObserver' in window) || !Element.prototype.animate) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const animations: Animation[] = [];
     let visible = false;
@@ -25,30 +23,40 @@ export default function PhonePreview({ children }: { children: ReactNode }) {
       }
     }
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= .25;
+      visible = entry.intersectionRatio >= .18;
       updatePlayback();
-    }, { threshold: .25 });
-
+    }, { threshold: .18 });
     const setup = () => {
       animations.splice(0).forEach(animation => animation.cancel());
       setEnabled(!reduced.matches);
       if (reduced.matches || paused) return;
-
-      // Use one timeline so all bubbles fade together after the booking stays in view.
-      root.querySelectorAll('.dc-chat span, .dc-outcome').forEach((element, index) => {
-        const start = arrivals[index] ?? 5300;
-        animations.push(element.animate([
-          { offset: 0, opacity: 0 },
-          { offset: start / cycleMs, opacity: 0, transform: 'translateY(10px) scale(.94)', easing: 'ease-out' },
-          { offset: (start + 380) / cycleMs, opacity: 1, transform: 'none' },
-          { offset: .97, opacity: 1 },
-          { offset: 1, opacity: 0 },
-        ], { duration: cycleMs, iterations: Infinity }));
+      const run = (query:string, frames:Keyframe[]) => {
+        root.querySelectorAll(query).forEach(el=>animations.push(el.animate(frames,{duration:cycleMs,iterations:Infinity})));
+      };
+      const show = (query:string, start:number, end=11600, duration=280) => run(query,[
+        {offset:0,opacity:0},
+        {offset:start/cycleMs,opacity:0,transform:'translateY(7px) scale(.96)',easing:'ease-out'},
+        {offset:(start+duration)/cycleMs,opacity:1,transform:'none'},
+        {offset:end/cycleMs,opacity:1},
+        {offset:(end+140)/cycleMs,opacity:0},
+        {offset:1,opacity:0},
+      ]);
+      show('.call-banner',0,1380,180);
+      show('.call-banner b:first-child',0,640,90);
+      show('.call-banner b:last-child',760,1380,90);
+      show('.dc-caller',780);
+      run('.dc-device', [0,1,2,3,4,5,6].map((n)=>({offset:n*.006,transform:'translateX('+(n===6||!n?0:n%2?2:-2)+'px)'})).concat([{offset:1,transform:'translateX(0px)'}]));
+      arrivals.forEach((time,i)=>{
+        const row = '.dc-chat span:nth-child('+(i+1)+')';
+        show(row+' i', time-650,time-140,120);
+        show(row+' em',time);
       });
+      show('.dc-outcome',7100);
+      run('.dc-outcome svg path', [{offset:0,strokeDashoffset:'1'},{offset:.6,strokeDashoffset:'1'},{offset:.64,strokeDashoffset:'0'},{offset:1,strokeDashoffset:'0'}]);
       updatePlayback();
     };
     setup();
-    observer.observe(chat);
+    observer.observe(root);
     document.addEventListener('visibilitychange', updatePlayback);
     reduced.addEventListener('change', setup);
     return () => {
@@ -59,7 +67,7 @@ export default function PhonePreview({ children }: { children: ReactNode }) {
     };
   }, [paused]);
 
-  return <figure ref={frame} id="preview" aria-label="SMS preview of a missed call followed by an inspection booking">
+  return <figure ref={frame} id="preview" data-paused={paused} aria-label="SMS preview of a missed call followed by an inspection booking">
     {children}
     {enabled && <button type="button" className="dc-motion" onClick={() => setPaused(value => !value)}
       aria-label={paused ? 'Play conversation animation' : 'Pause conversation animation'}>
