@@ -2,6 +2,15 @@
 
 This phone integration supports both ways of detecting unanswered calls and routes them into one missed-call recovery service. Phone routes, calls, and outgoing SMS jobs are persisted in PostgreSQL.
 
+## API health and hosting
+
+- GET /api/v1/health — liveness check; confirms that the API process is running.
+- GET /api/v1/health/ready — readiness check; runs a lightweight PostgreSQL query and returns success only when the database is reachable. It returns HTTP 503 when PostgreSQL is unavailable.
+- The API listens on the hosting platform's PORT environment variable when provided, and falls back to API_PORT (3001 by default) for local development.
+- Production database connections require DATABASE_URL and DATABASE_SSL=true.
+
+Use /api/v1/health for process liveness and /api/v1/health/ready for a staging or production readiness probe. Do not use the readiness endpoint as a substitute for provider-level Twilio or Google Calendar tests.
+
 ## Endpoints
 
 All endpoints use the global API prefix:
@@ -29,7 +38,7 @@ The 20-second timeout is a product setting, not a guarantee that voicemail will 
 2. Configure the roofer's existing carrier to conditionally forward calls to that Twilio number when unanswered (and, if desired, busy or unreachable).
 3. Configure the Twilio fallback number's incoming Voice webhook as POST https://YOUR_API_HOST/api/v1/webhooks/twilio/voice.
 4. Insert a phone_routes record with mode existing_number_forward and business_number set to the roofer's original number.
-5. The carrier forwards only after its unanswered condition. AutomataFlow persists the call and queues the text-back without dialing the roofer again.
+5. The carrier forwards only after its unanswered condition. AutomataFlow sends the text without dialing the roofer again.
 
 Carrier forwarding codes and behavior vary. Confirm the carrier's conditional-forwarding setup and test that the original caller ID is preserved. If caller ID is withheld or replaced by the business number, the system cannot text the original caller.
 
@@ -126,7 +135,6 @@ Endpoints:
 Inspection times must be in the future and last between 15 minutes and 3 hours. Use an IANA time zone such as America/Chicago or Europe/London. Internal pending/confirmed reservations are serialised per organisation and overlapping slots are rejected. The Google Calendar free/busy check is repeated immediately before event creation; calendar events created before a database confirmation failure are best-effort deleted.
 
 After a booking is confirmed, the lead is removed from the active handoff queue and an idempotent customer confirmation is placed in the durable SMS outbox. A successful booking response includes confirmationQueued; this means the SMS was persisted for delivery, not necessarily delivered. In mock phone mode no real SMS is sent.
-
 
 ### Next.js dashboard deployment
 
