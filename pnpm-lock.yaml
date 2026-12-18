@@ -38,6 +38,9 @@ importers:
       zod:
         specifier: ^3.24.1
         version: 3.25.76
+      postgres:
+        specifier: ^3.4.7
+        version: 3.4.7
     devDependencies:
       '@nestjs/cli':
         specifier: ^11.0.0
@@ -2661,7 +2664,13 @@ packages:
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
+  postgres@3.4.7:
+    resolution: {integrity: sha512-Jtc2612XINuBjIl/QTWsV5UvE8UHuNblcO3vVADSrKsrc6RqGX6lOW1cEo3CM2v0XG4Nat8nI+YM7/f26VxXLw==}
+    engines: {node: '>=12'}
+
 snapshots:
+
+  postgres@3.4.7: {}
 
   '@angular-devkit/core@19.2.24(chokidar@4.0.3)':
     dependencies:

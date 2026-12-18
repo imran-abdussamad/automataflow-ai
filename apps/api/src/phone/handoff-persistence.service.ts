@@ -1,0 +1,314 @@
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+
+export type HandoffStatus = 'pending' | 'contacted' | 'booked' | 'dismissed';
+
+export interface HandoffItem {
+  id: string;
+  customerNumber: string;
+  damageType: string | null;
+  urgency: string | null;
+  activeLeak: boolean | null;
+  propertyAddress: string | null;
+  handoffStatus: HandoffStatus;
+  lastMessageAt: string;
+  createdAt: string;
+}
+
+export interface ConversationMessage {
+  id: string;
+  direction: 'inbound' | 'outbound';
+  body: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface BookingContext {
+  id: string;
+  organisationId: string;
+  phoneRouteId: string;
+  customerNumber: string;
+  propertyAddress: string;
+  damageType: string;
+  urgency: 'emergency' | 'urgent' | 'routine';
+  activeLeak: boolean | null;
+}
+
+export interface PendingBooking {
+  id: string;
+  conversationId: string;
+  startsAt: string;
+  endsAt: string;
+  timeZone: string;
+}
+
+@Injectable()
+export class HandoffPersistenceService {
+  constructor(private readonly database: DatabaseService) {}
+
+  async listHandoffs(organisationId: string): Promise<HandoffItem[]> {
+    const rows = await this.database.query<{
+      id: string;
+      customer_number: string;
+      damage_type: string | null;
+      urgency: string | null;
+      active_leak: boolean | null;
+      property_address: string | null;
+      handoff_status: HandoffStatus;
+      last_message_at: Date | string;
+      created_at: Date | string;
+    }>(
+      `SELECT id, customer_number, damage_type, urgency, active_leak,
+              property_address, handoff_status, last_message_at, created_at
+       FROM sms_conversations
+       WHERE organisation_id = $1
+         AND requires_human = TRUE
+         AND status = 'human_handoff'
+         AND handoff_status IN ('pending', 'contacted')
+       ORDER BY CASE WHEN urgency = 'emergency' THEN 0 WHEN urgency = 'urgent' THEN 1 ELSE 2 END,
+                last_message_at DESC
+       LIMIT 100`,
+      [organisationId],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      customerNumber: row.customer_number,
+      damageType: row.damage_type,
+      urgency: row.urgency,
+      activeLeak: row.active_leak,
+      propertyAddress: row.property_address,
+      handoffStatus: row.handoff_status,
+      lastMessageAt: new Date(row.last_message_at instanceof Date ? row.last_message_at.getTime() : row.last_message_at).toISOString(),
+      createdAt: new Date(row.created_at instanceof Date ? row.created_at.getTime() : row.created_at).toISOString(),
+    }));
+  }
+
+  async listMessages(organisationId: string, conversationId: string): Promise<ConversationMessage[]> {
+    const rows = await this.database.query<{
+      id: string;
+      direction: 'inbound' | 'outbound';
+      body: string;
+      status: string;
+      created_at: Date | string;
+    }>(
+      `SELECT m.id, m.direction, m.body, m.status, m.created_at
+       FROM sms_messages m
+       INNER JOIN sms_conversations c ON c.id = m.conversation_id
+       WHERE c.organisation_id = $1 AND c.id = $2
+       ORDER BY m.created_at ASC
+       LIMIT 250`,
+      [organisationId, conversationId],
+    );
+
+    return rows.map((row) => ({
+      id: row.id,
+      direction: row.direction,
+      body: row.body,
+      status: row.status,
+      createdAt: new Date(row.created_at instanceof Date ? row.created_at.getTime() : row.created_at).toISOString(),
+    }));
+  }
+
+  async updateHandoffStatus(
+    organisationId: string,
+    conversationId: string,
+    status: Exclude<HandoffStatus, 'booked'>,
+  ): Promise<void> {
+    const rows = await this.database.query(
+      `UPDATE sms_conversations
+       SET handoff_status = $3,
+           requires_human = CASE WHEN $3 = 'dismissed' THEN FALSE ELSE TRUE END,
+           status = CASE WHEN $3 = 'dismissed' THEN 'closed' ELSE 'human_handoff' END,
+           updated_at = NOW()
+       WHERE id = $1 AND organisation_id = $2
+         AND status = 'human_handoff'
+         AND handoff_status IN ('pending', 'contacted')
+       RETURNING id`,
+      [conversationId, organisationId, status],
+    );
+    if (!rows[0]) throw new NotFoundException('Handoff conversation not found');
+  }
+
+  async getBookingContext(organisationId: string, conversationId: string): Promise<BookingContext> {
+    const rows = await this.database.query<{
+      id: string;
+      organisation_id: string;
+      phone_route_id: string;
+      customer_number: string;
+      property_address: string | null;
+      damage_type: string | null;
+      urgency: BookingContext['urgency'] | null;
+      active_leak: boolean | null;
+      status: string;
+      requires_human: boolean;
+      handoff_status: HandoffStatus;
+    }>(
+      `SELECT id, organisation_id, phone_route_id, customer_number,
+              property_address, damage_type, urgency, active_leak,
+              status, requires_human, handoff_status
+       FROM sms_conversations
+       WHERE id = $1 AND organisation_id = $2
+       LIMIT 1`,
+      [conversationId, organisationId],
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('Handoff conversation not found');
+    if (row.status !== 'human_handoff' || !row.requires_human || row.handoff_status === 'dismissed') {
+      throw new ConflictException('This conversation is not awaiting human handoff');
+    }
+    if (!row.property_address || !row.damage_type || !row.urgency) {
+      throw new ConflictException('The roofing lead is missing required booking details');
+    }
+
+    return {
+      id: row.id,
+      organisationId: row.organisation_id,
+      phoneRouteId: row.phone_route_id,
+      customerNumber: row.customer_number,
+      propertyAddress: row.property_address,
+      damageType: row.damage_type,
+      urgency: row.urgency,
+      activeLeak: row.active_leak,
+    };
+  }
+
+
+
+  async getReplyContext(
+    organisationId: string,
+    conversationId: string,
+  ): Promise<{ phoneRouteId: string; customerNumber: string }> {
+    const rows = await this.database.query<{
+      phone_route_id: string;
+      customer_number: string;
+      status: string;
+      requires_human: boolean;
+      handoff_status: HandoffStatus;
+    }>(
+      `SELECT phone_route_id, customer_number, status, requires_human, handoff_status
+       FROM sms_conversations
+       WHERE id = $1 AND organisation_id = $2
+       LIMIT 1`,
+      [conversationId, organisationId],
+    );
+    const row = rows[0];
+    if (!row) throw new NotFoundException('Handoff conversation not found');
+    if (row.status !== 'human_handoff' || !row.requires_human ||
+        !['pending', 'contacted'].includes(row.handoff_status)) {
+      throw new ConflictException('This lead is not available for a team reply');
+    }
+    return { phoneRouteId: row.phone_route_id, customerNumber: row.customer_number };
+  }
+
+  async isInternallyAvailable(startsAt: string, endsAt: string): Promise<boolean> {
+    const rows = await this.database.query(
+      `SELECT id FROM inspection_bookings
+       WHERE status IN ('pending', 'confirmed')
+         AND starts_at < $2::timestamptz
+         AND ends_at > $1::timestamptz
+       LIMIT 1`,
+      [startsAt, endsAt],
+    );
+    return rows.length === 0;
+  }
+
+  async reserveBooking(
+    context: BookingContext,
+    startsAt: string,
+    endsAt: string,
+    timeZone: string,
+  ): Promise<PendingBooking> {
+    return this.database.transaction(async (transaction) => {
+      await transaction.unsafe(
+        'SELECT pg_advisory_xact_lock(hashtext($1))',
+        ['inspection-booking:' + (process.env.GOOGLE_CALENDAR_ID ?? 'mock-global')],
+      );
+
+      const eligible = await transaction.unsafe(
+        `SELECT id FROM sms_conversations
+         WHERE id = $1 AND organisation_id = $2
+           AND status = 'human_handoff'
+           AND requires_human = TRUE
+           AND handoff_status IN ('pending', 'contacted')
+         FOR UPDATE`,
+        [context.id, context.organisationId],
+      );
+      if (!eligible[0]) throw new ConflictException('This lead is no longer awaiting inspection booking');
+
+      const existing = await transaction.unsafe(
+        `SELECT id FROM inspection_bookings
+         WHERE conversation_id = $1 AND status IN ('pending', 'confirmed')
+         LIMIT 1`,
+        [context.id],
+      );
+      if (existing[0]) throw new ConflictException('This lead already has an active inspection booking');
+
+      const overlapping = await transaction.unsafe(
+        `SELECT id FROM inspection_bookings
+         WHERE status IN ('pending', 'confirmed')
+           AND starts_at < $2::timestamptz
+           AND ends_at > $1::timestamptz
+         LIMIT 1`,
+        [startsAt, endsAt],
+      );
+      if (overlapping[0]) throw new ConflictException('This inspection slot is already reserved');
+
+      const inserted = await transaction.unsafe(
+        `INSERT INTO inspection_bookings (
+          organisation_id, conversation_id, customer_number, property_address,
+          damage_type, urgency, starts_at, ends_at, time_zone, status
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending')
+        RETURNING id`,
+        [
+          context.organisationId, context.id, context.customerNumber,
+          context.propertyAddress, context.damageType, context.urgency,
+          startsAt, endsAt, timeZone,
+        ],
+      ) as unknown as Array<{ id: string }>;
+
+      if (!inserted[0]) throw new Error('Could not reserve inspection slot');
+      return {
+        id: inserted[0].id,
+        conversationId: context.id,
+        startsAt,
+        endsAt,
+        timeZone,
+      };
+    });
+  }
+
+  async confirmBooking(
+    organisationId: string,
+    bookingId: string,
+    calendarEventId: string,
+  ): Promise<void> {
+    await this.database.transaction(async (transaction) => {
+      const rows = await transaction.unsafe(
+        `UPDATE inspection_bookings
+         SET status = 'confirmed', calendar_event_id = $3, updated_at = NOW()
+         WHERE id = $1 AND organisation_id = $2 AND status = 'pending'
+         RETURNING conversation_id`,
+        [bookingId, organisationId, calendarEventId],
+      ) as unknown as Array<{ conversation_id: string }>;
+      if (!rows[0]) throw new NotFoundException('Pending inspection booking not found');
+
+      await transaction.unsafe(
+        `UPDATE sms_conversations
+         SET handoff_status = 'booked', requires_human = FALSE,
+             offered_slots = NULL, slot_offer_expires_at = NULL, updated_at = NOW()
+         WHERE id = $1 AND organisation_id = $2`,
+        [rows[0].conversation_id, organisationId],
+      );
+    });
+  }
+
+  async failBooking(organisationId: string, bookingId: string, reason: string): Promise<void> {
+    await this.database.query(
+      `UPDATE inspection_bookings
+       SET status = 'failed', failure_reason = LEFT($3, 500), updated_at = NOW()
+       WHERE id = $1 AND organisation_id = $2 AND status = 'pending'`,
+      [bookingId, organisationId, reason],
+    );
+  }
+}

@@ -13,8 +13,9 @@ export class MockAiProvider implements AiProvider {
       const source = (doc.title + ' ' + doc.content).toLowerCase();
       return terms.some((term) => source.includes(term));
     });
-    const suggestedReply = matched.length
-      ? 'Thanks for contacting us. Based on our available support information: ' + matched[0].content.slice(0, 500) + ' A team member can verify any account-specific details before we proceed.'
+    const firstMatch = matched[0];
+    const suggestedReply = firstMatch
+      ? 'Thanks for contacting us. Based on our available support information: ' + firstMatch.content.slice(0, 500) + ' A team member can verify any account-specific details before we proceed.'
       : category === 'billing' ? 'Thanks for contacting us. We understand this concerns a payment or subscription. A support specialist should review your account and payment status before we confirm the next step.'
       : category === 'technical_support' ? 'Thanks for reporting this issue. Please share any error message you see and the steps that led to it. Our support team can use those details to investigate.'
       : category === 'sales' ? 'Thanks for your interest. Please tell us which product or plan you are considering so our team can provide the most relevant information.'
