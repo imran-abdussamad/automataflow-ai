@@ -12,8 +12,8 @@ services:
     region: frankfurt
     branch: feat/twilio-missed-call-recovery
     autoDeploy: true
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @automataflow/api build
-    startCommand: pnpm --filter @automataflow/api start
+    buildCommand: corepack enable && corepack prepare pnpm@10.0.0 --activate && pnpm install --frozen-lockfile --prod=false && pnpm --filter @automataflow/api build
+    startCommand: node apps/api/dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_VERSION
