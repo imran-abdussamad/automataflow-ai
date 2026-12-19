@@ -50,6 +50,33 @@ export class HandoffController {
     private readonly database: DatabaseService,
   ) {}
 
+  @Post('handoffs/:conversationId/follow-ups')
+  async scheduleFollowUps(@Param('conversationId') conversationId: string, @Body() body: unknown) {
+    const id = parseUuid(conversationId, 'conversationId');
+    const parsed = z.object({organisationId:uuidSchema,kind:z.enum(['quote','review']),referenceId:uuidSchema,reviewUrl:z.string().url().startsWith('https://').max(500).optional(),jobCompleted:z.literal(true).optional()}).strict().safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Invalid follow-up request');
+    const input=parsed.data;
+    if (process.env.CUSTOMER_FOLLOWUPS_ENABLED !== 'true') throw new BadRequestException('Follow-ups disabled');
+    if (input.kind==='review' && (!input.jobCompleted || !input.reviewUrl)) throw new BadRequestException('Completed job and review URL required');
+    return this.database.transaction(async tx => {
+      const rows=await tx.unsafe(`SELECT c.customer_number,c.status,r.twilio_number,r.enabled FROM sms_conversations c JOIN phone_routes r ON r.id=c.phone_route_id AND r.organisation_id=c.organisation_id WHERE c.id=$1 AND c.organisation_id=$2 FOR UPDATE OF c,r`,[id,input.organisationId]) as unknown as Array<{customer_number:string;status:string;twilio_number:string;enabled:boolean}>;
+      const row=rows[0];
+      if (!row || !row.enabled || row.status==='opted_out') throw new BadRequestException('Customer not eligible');
+      let queued=0;
+      for (const day of input.kind==='quote'?[1,3,7,14]:[0]) {
+        const key=input.organisationId+':'+input.kind+':'+input.referenceId+':'+day;
+        const existing=await tx.unsafe('SELECT id FROM sms_outbox WHERE idempotency_key=$1',[key]);
+        if (existing.length) continue;
+        const message=input.kind==='quote'?'Following up on your roofing quote. Do you have any questions? Reply STOP to opt out.':'Thank you for choosing our roofing team. We welcome your honest feedback: '+input.reviewUrl+' Reply STOP to opt out.';
+        const m=await tx.unsafe("INSERT INTO sms_messages(organisation_id,conversation_id,direction,body,status) VALUES ($1,$2,'outbound',$3,'queued') RETURNING id",[input.organisationId,id,message]) as unknown as Array<{id:string}>;
+        if (!m[0]) throw new Error('Follow-up message insert failed');
+        const o=await tx.unsafe("INSERT INTO sms_outbox(organisation_id,conversation_id,sms_message_id,idempotency_key,to_number,from_number,body,available_at) VALUES ($1,$2,$3,$4,$5,$6,$7,NOW()+$8::int*interval '1 day') ON CONFLICT(idempotency_key) DO NOTHING RETURNING id",[input.organisationId,id,m[0].id,key,row.customer_number,row.twilio_number,message,day]);
+        if (!o.length) await tx.unsafe('DELETE FROM sms_messages WHERE id=$1',[m[0].id]); else queued++;
+      }
+      return {queued};
+    });
+  }
+
   @Get('diagnostics')
   async diagnostics(@Query('organisationId') organisationId?: string) {
     const orgId = parseUuid(organisationId ?? '', 'organisationId');

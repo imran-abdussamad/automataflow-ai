@@ -78,6 +78,8 @@ export class SmsConversationPersistenceService {
         [route.organisationId, row.id, payload.MessageSid, payload.Body],
       ) as unknown as InsertedRow[];
 
+      if (inserted[0]) await transaction.unsafe(
+        `WITH stopped AS (UPDATE sms_outbox SET status='dead_letter',last_error='Customer replied',updated_at=NOW() WHERE organisation_id=$1 AND conversation_id=$2 AND status IN ('pending','failed') AND idempotency_key LIKE $1::text||':quote:%' RETURNING sms_message_id) UPDATE sms_messages SET status='failed' WHERE id IN (SELECT sms_message_id FROM stopped)`, [route.organisationId,row.id]);
       return {
         conversation: mapConversation(row),
         duplicate: !inserted[0],
