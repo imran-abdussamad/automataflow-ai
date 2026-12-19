@@ -196,6 +196,13 @@ test('PostgreSQL handoff supports customer SMS slot selection, calendar booking,
     assert.match(sent[3].body, /roof inspection is booked/i);
     assert.equal(await messages.getBookingOffers(organisationId, secondConversation.id), null);
 
+    const durableConfirmation = await database.query(
+      "SELECT o.status, o.idempotency_key, m.body FROM sms_outbox o JOIN sms_messages m ON m.id=o.sms_message_id WHERE o.conversation_id=$1 AND o.idempotency_key LIKE '%:confirmation'",
+      [secondConversation.id],
+    );
+    assert.equal(durableConfirmation.length, 1);
+    assert.match(durableConfirmation[0].body, /roof inspection is booked/i);
+
     const secondBookingRows = await database.query(
       `SELECT b.status AS booking_status, c.handoff_status, c.requires_human
        FROM inspection_bookings b

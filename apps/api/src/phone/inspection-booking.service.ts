@@ -114,6 +114,16 @@ export class InspectionBookingService {
       booking.timeZone,
     );
 
+    const formattedStart = new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: booking.timeZone,
+    }).format(new Date(booking.startsAt));
+    const confirmation = 'Your roof inspection is booked for ' + formattedStart +
+      ' (' + booking.timeZone + '). Address: ' + context.propertyAddress +
+      '. Reply to this message if you need to make a change.';
+
+    let outboxId: string | null = null;
     let eventId: string | null = null;
     try {
       const available = await this.calendar.isAvailable(booking.startsAt, booking.endsAt);
@@ -135,7 +145,9 @@ export class InspectionBookingService {
         timeZone: booking.timeZone,
       });
 
-      await this.handoffs.confirmBooking(organisationId, reservation.id, eventId);
+      outboxId = await this.handoffs.confirmBooking(organisationId, reservation.id, eventId, {
+        customerNumber: context.customerNumber, fromNumber: route.twilioNumber, body: confirmation,
+      });
     } catch (error) {
       await this.handoffs.failBooking(
         organisationId,
@@ -152,29 +164,16 @@ export class InspectionBookingService {
       throw error;
     }
 
-    const formattedStart = new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: booking.timeZone,
-    }).format(new Date(booking.startsAt));
-    const confirmation = 'Your roof inspection is booked for ' + formattedStart +
-      ' (' + booking.timeZone + '). Address: ' + context.propertyAddress +
-      '. Reply to this message if you need to make a change.';
-
-    let confirmationQueued = false;
-    try {
-      const outboxId = await this.messages.enqueueBookingConfirmation(
-        route,
-        context.id,
-        reservation.id,
-        context.customerNumber,
-        confirmation,
-      );
-      confirmationQueued = Boolean(outboxId);
-      if (outboxId) await this.outbox.processById(outboxId);
-    } catch {
-      this.logger.error('Inspection was booked but confirmation SMS could not be queued for booking ' + reservation.id);
+    // The durable outbox is committed with the booking. A failed immediate
+    // dispatch must not undo the appointment or lose the queued confirmation.
+    if (outboxId) {
+      try {
+        await this.outbox.processById(outboxId);
+      } catch {
+        this.logger.error('Immediate confirmation dispatch failed for booking ' + reservation.id);
+      }
     }
+    const confirmationQueued = Boolean(outboxId);
 
     return {
       bookingId: reservation.id,

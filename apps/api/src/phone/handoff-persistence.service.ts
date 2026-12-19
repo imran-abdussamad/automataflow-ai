@@ -282,8 +282,9 @@ export class HandoffPersistenceService {
     organisationId: string,
     bookingId: string,
     calendarEventId: string,
-  ): Promise<void> {
-    await this.database.transaction(async (transaction) => {
+    confirmation?: { customerNumber: string; fromNumber: string; body: string },
+  ): Promise<string | null> {
+    return this.database.transaction(async (transaction) => {
       const rows = await transaction.unsafe(
         `UPDATE inspection_bookings
          SET status = 'confirmed', calendar_event_id = $3, updated_at = NOW()
@@ -300,6 +301,28 @@ export class HandoffPersistenceService {
          WHERE id = $1 AND organisation_id = $2`,
         [rows[0].conversation_id, organisationId],
       );
+      if (!confirmation) return null;
+      const conversationId = rows[0].conversation_id;
+      const state = await transaction.unsafe(
+        'SELECT status FROM sms_conversations WHERE id = $1 AND organisation_id = $2 FOR UPDATE',
+        [conversationId, organisationId],
+      ) as unknown as Array<{ status: string }>;
+      if (!state[0]) throw new Error('Booking conversation missing');
+      if (state[0].status === 'opted_out') return null;
+      const key = organisationId + ':booking:' + bookingId + ':confirmation';
+      const existing = await transaction.unsafe(
+        'SELECT id FROM sms_outbox WHERE idempotency_key = $1', [key],
+      ) as unknown as Array<{ id: string }>;
+      if (existing[0]) return existing[0].id;
+      const messages = await transaction.unsafe(
+        "INSERT INTO sms_messages (organisation_id, conversation_id, direction, body, status) VALUES ($1,$2,'outbound',$3,'queued') RETURNING id",
+        [organisationId, conversationId, confirmation.body],
+      ) as unknown as Array<{ id: string }>;
+      const outbox = await transaction.unsafe(
+        'INSERT INTO sms_outbox (organisation_id, conversation_id, sms_message_id, idempotency_key, to_number, from_number, body) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
+        [organisationId, conversationId, messages[0].id, key, confirmation.customerNumber, confirmation.fromNumber, confirmation.body],
+      ) as unknown as Array<{ id: string }>;
+      return outbox[0].id;
     });
   }
 
