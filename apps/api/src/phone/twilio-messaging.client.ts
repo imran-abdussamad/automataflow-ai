@@ -3,6 +3,12 @@ import { assertStagingSimulationConfig, stagingSimulationEnabled } from './stagi
 import { randomUUID } from 'node:crypto';
 import { SmsSendInput, SmsSendResult } from './phone.types';
 
+export class UnknownDeliveryException extends ServiceUnavailableException {
+  constructor() {
+    super('SMS delivery uncertain. Reconcile with Twilio before retrying.');
+  }
+}
+
 @Injectable()
 export class TwilioMessagingClient {
   async sendSms(input: SmsSendInput): Promise<SmsSendResult> {
@@ -66,16 +72,17 @@ export class TwilioMessagingClient {
         },
       );
     } catch {
-      throw new ServiceUnavailableException('Unable to reach the Twilio messaging API');
+      throw new UnknownDeliveryException();
     }
 
+    if (response.status >= 500 || response.status === 408) throw new UnknownDeliveryException();
     if (!response.ok) {
       throw new ServiceUnavailableException('Twilio rejected the SMS request (HTTP ' + response.status + ')');
     }
 
-    const result = await response.json() as { sid?: string; status?: string };
-    if (!result.sid) {
-      throw new ServiceUnavailableException('Twilio returned an unexpected SMS response');
+    const result = await response.json().catch(() => null) as { sid?: string; status?: string };
+    if (typeof result?.sid !== 'string' || !result.sid.trim()) {
+      throw new UnknownDeliveryException();
     }
 
     return {

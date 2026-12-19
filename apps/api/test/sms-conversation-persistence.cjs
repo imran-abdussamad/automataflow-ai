@@ -92,7 +92,7 @@ test('PostgreSQL persists inbound SMS, opt-out state, reply history, and outbox 
         return { sid: 'SM-OUT-' + randomUUID(), status: 'accepted', simulated: false };
       },
     });
-    await processor.processById(outboxId);
+    await Promise.all([processor.processById(outboxId), processor.processById(outboxId)]);
 
     const rows = await database.query(
       `SELECT o.status AS outbox_status, m.status AS message_status,
@@ -109,6 +109,17 @@ test('PostgreSQL persists inbound SMS, opt-out state, reply history, and outbox 
     assert.equal(rows[0].message_status, 'sent');
     assert.match(rows[0].provider_sid, /^SM-OUT-/);
     assert.equal(rows[0].conversation_status, 'human_handoff');
+
+    const queued = await persistence.enqueueReply(route, conversation,
+      { ...payload, MessageSid: 'SM-' + randomUUID() }, 'Queued before STOP');
+    await persistence.updateConversation(optedOut);
+    await processor.processById(queued);
+    const [cancelled] = await database.query(
+      'SELECT o.status, m.status AS history FROM sms_outbox o JOIN sms_messages m ON m.id=o.sms_message_id WHERE o.id=$1',
+      [queued]);
+    assert.equal(cancelled.status, 'dead_letter');
+    assert.equal(cancelled.history, 'failed');
+    assert.equal(sent.length, 1);
   } finally {
     if (organisationId) {
       await database.query('DELETE FROM organisations WHERE id = $1', [organisationId]);

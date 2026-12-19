@@ -1,5 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { assertStagingSimulationConfig } from './staging-simulation';
+import { assertStagingSimulationConfig, stagingSimulationEnabled } from './staging-simulation';
 import { randomUUID } from 'node:crypto';
 
 export interface CalendarEventInput {
@@ -16,7 +16,7 @@ interface GoogleTokenResponse {
 }
 
 interface GoogleFreeBusyResponse {
-  calendars?: Record<string, { busy?: Array<{ start: string; end: string }> }>;
+  calendars?: Record<string, { errors?: unknown[]; busy?: Array<{ start: string; end: string }> }>;
 }
 
 interface GoogleEventResponse {
@@ -30,7 +30,12 @@ export class CalendarProviderService {
 
   get mode(): 'mock' | 'google' {
     assertStagingSimulationConfig();
-    return process.env.CALENDAR_PROVIDER_MODE === 'google' ? 'google' : 'mock';
+    const mode = process.env.CALENDAR_PROVIDER_MODE ?? 'mock';
+    if (mode === 'google') return mode;
+    if (mode !== 'mock' || (process.env.NODE_ENV === 'production' && !stagingSimulationEnabled())) {
+      throw new ServiceUnavailableException('A live Google Calendar is required outside production simulation');
+    }
+    return 'mock';
   }
 
   async isAvailable(startsAt: string, endsAt: string): Promise<boolean> {
@@ -71,7 +76,13 @@ export class CalendarProviderService {
     if (!calendar) {
       throw new ServiceUnavailableException('Google Calendar did not return availability for the configured calendar');
     }
-    const busy = calendar.busy ?? [];
+    if ((calendar.errors !== undefined && (!Array.isArray(calendar.errors) || calendar.errors.length > 0)) ||
+        !Array.isArray(calendar.busy) || calendar.busy.some(interval =>
+          typeof interval?.start !== 'string' || typeof interval?.end !== 'string' ||
+          !(Date.parse(interval.start) < Date.parse(interval.end)))) {
+      throw new ServiceUnavailableException('Google Calendar returned incomplete availability');
+    }
+    const busy = calendar.busy;
 
     return slots.map((slot) => {
       const requestedStart = new Date(slot.startsAt).getTime();

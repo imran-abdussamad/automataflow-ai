@@ -54,12 +54,17 @@ export class HandoffController {
   async diagnostics(@Query('organisationId') organisationId?: string) {
     const orgId = parseUuid(organisationId ?? '', 'organisationId');
     assertStagingSimulationConfig();
-    const rows = await this.database.query<{ exists: boolean }>(
-      'SELECT EXISTS (SELECT 1 FROM organisations WHERE id = $1) AS exists', [orgId],
+    const rows = await this.database.query<{ exists: boolean; overdue: number; review: number }>(
+      `SELECT EXISTS (SELECT 1 FROM organisations WHERE id = $1) AS exists,
+         COUNT(*) FILTER (WHERE status IN ('pending','failed') AND available_at < NOW() - INTERVAL '1 minute')::int AS overdue,
+         COUNT(*) FILTER (WHERE status = 'dead_letter' AND last_error ILIKE '%reconcile%')::int AS review
+       FROM sms_outbox WHERE organisation_id = $1 AND status IN ('pending','failed','dead_letter')`, [orgId],
     );
     return {
       status: 'ok',
       database: 'ok',
+      smsOverdue: rows[0]?.overdue,
+      smsNeedsReview: rows[0]?.review,
       organisationConfigured: rows[0]?.exists === true,
       stagingSimulation: stagingSimulationEnabled(),
       phoneProvider: process.env.PHONE_PROVIDER_MODE === 'twilio' ? 'twilio' :

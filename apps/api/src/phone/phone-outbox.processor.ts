@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 import { SmsSendResult } from './phone.types';
-import { TwilioMessagingClient } from './twilio-messaging.client';
+import { TwilioMessagingClient, UnknownDeliveryException } from './twilio-messaging.client';
 
 interface OutboxRow {
   id: string;
@@ -9,7 +9,7 @@ interface OutboxRow {
   from_number: string;
   body: string;
   attempts: number;
-  sms_message_id: string | null;
+  opted_out: boolean;
 }
 
 @Injectable()
@@ -26,7 +26,9 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
   onModuleInit(): void {
     if (!this.database.isConfigured) return;
 
-    const interval = Math.max(5000, Number(process.env.PHONE_OUTBOX_POLL_MS ?? 15000));
+    const configured = Number(process.env.PHONE_OUTBOX_POLL_MS);
+    const interval = Number.isSafeInteger(configured) && configured >= 5000 && configured <= 2147483647
+      ? configured : 15000;
     this.poller = setInterval(() => {
       void this.processPendingBatch();
     }, interval);
@@ -47,145 +49,94 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
     this.processing = true;
 
     try {
-      const messages = await this.claimMessages(Math.min(50, Math.max(1, limit)));
-      for (const message of messages) {
+      await this.expireLeases();
+      // Lease one item at a time so a slow provider cannot exhaust a batch's leases.
+      for (let i = 0; i < Math.min(50, Math.max(1, limit)); i++) {
+        const message = await this.claimMessage();
+        if (!message) break;
         await this.deliver(message);
       }
     } catch {
-      this.logger.error('Phone outbox polling failed; queued messages remain persisted for retry');
+      this.logger.error('SMS polling failed. Review expired leases before resending.');
     } finally {
       this.processing = false;
     }
   }
 
-  private async claimMessage(id: string): Promise<OutboxRow | null> {
-    const rows = await this.database.transaction(async (transaction) => {
-      await transaction.unsafe(
-        `UPDATE sms_outbox
-         SET status = 'dead_letter', locked_until = NULL,
-             last_error = COALESCE(last_error, 'Worker lease expired after final attempt'),
-             updated_at = NOW()
-         WHERE status = 'processing' AND locked_until < NOW() AND attempts >= 5`,
-      );
-      const selected = await transaction.unsafe(
-        `SELECT id, to_number, from_number, body, attempts, sms_message_id
-         FROM sms_outbox
-         WHERE id = $1
-           AND attempts < 5
-           AND available_at <= NOW()
-           AND (
-             status IN ('pending', 'failed')
-             OR (status = 'processing' AND locked_until < NOW())
-           )
-         FOR UPDATE SKIP LOCKED`,
-        [id],
-      ) as unknown as OutboxRow[];
-
-      if (!selected[0]) return [];
-
-      await transaction.unsafe(
-        `UPDATE sms_outbox
-         SET status = 'processing', attempts = attempts + 1,
-             locked_until = NOW() + INTERVAL '2 minutes', updated_at = NOW()
-         WHERE id = $1`,
-        [id],
-      );
-
-      return selected;
-    });
-
-    if (!rows[0]) return null;
-    return { ...rows[0], attempts: Number(rows[0].attempts) + 1 };
+  private async expireLeases(): Promise<void> {
+    // A worker may have crashed after the provider accepted the SMS.
+    await this.database.query(
+      `WITH expired AS (
+         UPDATE sms_outbox SET status = 'dead_letter', locked_until = NULL,
+           last_error = 'Lease expired. Reconcile with provider before retrying.', updated_at = NOW()
+         WHERE status = 'processing' AND locked_until < NOW()
+         RETURNING sms_message_id
+       )
+       UPDATE sms_messages SET status = 'failed' WHERE id IN (SELECT sms_message_id FROM expired)`,
+    );
   }
 
-  private async claimMessages(limit: number): Promise<OutboxRow[]> {
-    return this.database.transaction(async (transaction) => {
-      await transaction.unsafe(
-        `UPDATE sms_outbox
-         SET status = 'dead_letter', locked_until = NULL,
-             last_error = COALESCE(last_error, 'Worker lease expired after final attempt'),
-             updated_at = NOW()
-         WHERE status = 'processing' AND locked_until < NOW() AND attempts >= 5`,
-      );
-      const selected = await transaction.unsafe(
-        `SELECT id, to_number, from_number, body, attempts, sms_message_id
-         FROM sms_outbox
-         WHERE attempts < 5
-           AND available_at <= NOW()
-           AND (
-             status IN ('pending', 'failed')
-             OR (status = 'processing' AND locked_until < NOW())
-           )
-         ORDER BY created_at ASC
-         LIMIT $1
-         FOR UPDATE SKIP LOCKED`,
-        [limit],
-      ) as unknown as OutboxRow[];
-
-      for (const message of selected) {
-        await transaction.unsafe(
-          `UPDATE sms_outbox
-           SET status = 'processing', attempts = attempts + 1,
-               locked_until = NOW() + INTERVAL '2 minutes', updated_at = NOW()
-           WHERE id = $1`,
-          [message.id],
-        );
-      }
-
-      return selected.map((message) => ({
-        ...message,
-        attempts: Number(message.attempts) + 1,
-      }));
-    });
+  private async claimMessage(id?: string): Promise<OutboxRow | null> {
+    const rows = await this.database.query<OutboxRow>(
+      `WITH candidate AS (
+         SELECT id FROM sms_outbox
+         WHERE ($1::uuid IS NULL OR id = $1) AND attempts < 5
+           AND available_at <= NOW() AND status IN ('pending', 'failed')
+         ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
+       )
+       UPDATE sms_outbox AS o SET status = 'processing', attempts = o.attempts + 1,
+         locked_until = NOW() + INTERVAL '2 minutes', updated_at = NOW()
+       FROM candidate WHERE o.id = candidate.id
+       RETURNING o.id, o.to_number, o.from_number, o.body, o.attempts,
+         EXISTS (SELECT 1 FROM sms_conversations c WHERE c.organisation_id = o.organisation_id
+           AND c.customer_number = o.to_number AND c.status = 'opted_out') AS opted_out`,
+      [id ?? null],
+    );
+    return rows[0] ?? null;
   }
 
   private async deliver(message: OutboxRow): Promise<void> {
+    if (message.opted_out) {
+      await this.finish(message, 'dead_letter', null, 'Customer opted out');
+      return;
+    }
+    let result: SmsSendResult;
     try {
-      const result = await this.messaging.sendSms({
+      result = await this.messaging.sendSms({
         to: message.to_number,
         from: message.from_number,
         body: message.body,
       });
-
-      await this.markSent(message, result);
-      this.logger.log('Persisted SMS delivery result for outbox item ' + message.id);
     } catch (error) {
-      await this.markFailed(message, error);
-      this.logger.error('SMS delivery failed; retry state persisted for outbox item ' + message.id);
+      const uncertain = error instanceof UnknownDeliveryException;
+      const terminal = uncertain || message.attempts >= 5;
+      await this.finish(message, terminal ? 'dead_letter' : 'failed', null,
+        uncertain ? error.message : 'SMS request failed');
+      this.logger.error('SMS request failed for outbox item ' + message.id);
+      return;
     }
+
+    // Never turn a persistence error after provider acceptance into a retry.
+    await this.finish(message, 'sent', result.sid, null);
   }
 
-  private async markSent(message: OutboxRow, result: SmsSendResult): Promise<void> {
+  private async finish(
+    message: OutboxRow, status: 'sent' | 'failed' | 'dead_letter', sid: string | null, error: string | null,
+  ): Promise<void> {
     await this.database.query(
-      `UPDATE sms_outbox
-       SET status = 'sent', provider_sid = $2, sent_at = NOW(),
-           locked_until = NULL, last_error = NULL, updated_at = NOW()
-       WHERE id = $1`,
-      [message.id, result.sid],
+      `WITH finished AS (
+         UPDATE sms_outbox SET status = $3, provider_sid = $4,
+           sent_at = CASE WHEN $3 = 'sent' THEN NOW() ELSE NULL END,
+           available_at = CASE WHEN $3 = 'failed'
+             THEN NOW() + make_interval(secs => POWER(2, attempts) * 15) ELSE available_at END,
+           locked_until = NULL, last_error = $5, updated_at = NOW()
+         WHERE id = $1 AND attempts = $2 AND status = 'processing'
+         RETURNING sms_message_id
+       )
+       UPDATE sms_messages SET provider_sid = $4,
+         status = CASE $3 WHEN 'sent' THEN 'sent' WHEN 'failed' THEN 'queued' ELSE 'failed' END
+       WHERE id IN (SELECT sms_message_id FROM finished)`,
+      [message.id, message.attempts, status, sid, error],
     );
-    if (message.sms_message_id) {
-      await this.database.query(
-        `UPDATE sms_messages SET status = 'sent', provider_sid = $2 WHERE id = $1`,
-        [message.sms_message_id, result.sid],
-      );
-    }
-  }
-
-  private async markFailed(message: OutboxRow, error: unknown): Promise<void> {
-    const errorText = error instanceof Error ? error.message : 'Unknown SMS delivery error';
-    await this.database.query(
-      `UPDATE sms_outbox
-       SET status = CASE WHEN $2 >= 5 THEN 'dead_letter' ELSE 'failed' END,
-           available_at = NOW() + make_interval(secs => LEAST(3600, (POWER(2, $2)::INTEGER) * 15)),
-           locked_until = NULL, last_error = LEFT($3, 500), updated_at = NOW()
-       WHERE id = $1`,
-      [message.id, message.attempts, errorText],
-    );
-    if (message.sms_message_id) {
-      await this.database.query(
-        `UPDATE sms_messages SET status = CASE WHEN $2 >= 5 THEN 'failed' ELSE 'queued' END WHERE id = $1`,
-        [message.sms_message_id, message.attempts],
-      );
-    }
   }
 }
