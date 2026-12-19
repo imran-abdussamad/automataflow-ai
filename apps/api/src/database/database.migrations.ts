@@ -162,5 +162,8 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
       `ALTER TABLE sms_conversations
        ADD COLUMN IF NOT EXISTS slot_offer_expires_at TIMESTAMPTZ`
     ]
-  }
+  },
+  {version:'005_sms_delivery_receipts',statements:[
+    "CREATE TABLE IF NOT EXISTS sms_delivery_receipts (provider_sid TEXT PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('queued','sending','sent','delivered','failed','undelivered')), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+  ]}
 ];

@@ -49,6 +49,7 @@ export class TwilioMessagingClient {
     const form = new URLSearchParams();
     form.set('To', input.to);
     form.set('Body', input.body);
+    if (process.env.TWILIO_WEBHOOK_BASE_URL) form.set('StatusCallback', process.env.TWILIO_WEBHOOK_BASE_URL.replace(/\/+$/, '') + '/api/v1/webhooks/twilio/sms-status');
 
     const messagingServiceSid = process.env.TWILIO_MESSAGING_SERVICE_SID;
     if (messagingServiceSid) {

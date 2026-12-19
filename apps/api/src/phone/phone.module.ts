@@ -1,3 +1,4 @@
+import { SmsDeliveryController } from './sms-delivery.controller';
 import { AppointmentReminderWorker } from './appointment-reminder.worker';
 import { CalendarRecoveryWorker } from './calendar-recovery.worker';
 import { Module } from '@nestjs/common';
@@ -20,7 +21,7 @@ import { TwilioMessagingClient } from './twilio-messaging.client';
 import { TwilioSignatureService } from './twilio-signature.service';
 
 @Module({
-  controllers: [PhoneWebhookController, TwilioSmsWebhookController, HandoffController],
+  controllers: [PhoneWebhookController, TwilioSmsWebhookController, HandoffController, SmsDeliveryController],
   providers: [
     PhoneRouteRegistry,
     PhonePersistenceService,
