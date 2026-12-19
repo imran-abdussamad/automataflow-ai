@@ -1,8 +1,15 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { assertStagingSimulationConfig, stagingSimulationEnabled } from './staging-simulation';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+
+export class CalendarOutcomeUnknown extends ServiceUnavailableException {}
+
+export function bookingEventId(bookingId: string): string {
+  return createHash('sha256').update('automataflow-booking:' + bookingId).digest('hex');
+}
 
 export interface CalendarEventInput {
+  bookingId?: string;
   summary: string;
   description: string;
   startsAt: string;
@@ -95,37 +102,45 @@ export class CalendarProviderService {
   }
 
   async createEvent(input: CalendarEventInput): Promise<string> {
-    if (this.mode === 'mock') return 'mock-calendar-event-' + randomUUID();
-
+    if (this.mode === 'mock') return 'mock-calendar-event-' + (input.bookingId ? bookingEventId(input.bookingId) : randomUUID());
+    if (!input.bookingId) throw new ServiceUnavailableException('Booking ID required for Google event creation');
+    const id = bookingEventId(input.bookingId);
     const calendarId = this.requiredEnv('GOOGLE_CALENDAR_ID');
     const accessToken = await this.getAccessToken();
-    const url = 'https://www.googleapis.com/calendar/v3/calendars/' +
-      encodeURIComponent(calendarId) + '/events?sendUpdates=none';
-
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: 'Bearer ' + accessToken,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        summary: input.summary,
-        description: input.description,
-        start: { dateTime: input.startsAt, timeZone: input.timeZone },
-        end: { dateTime: input.endsAt, timeZone: input.timeZone },
-      }),
-      signal: AbortSignal.timeout(12000),
-    });
-
-    if (!response.ok) {
-      throw new ServiceUnavailableException('Google Calendar event creation failed with HTTP ' + response.status);
+    const base = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calendarId) + '/events';
+    const headers = { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' };
+    try {
+      const response = await fetch(base + '?sendUpdates=none', {
+        method: 'POST', headers,
+        body: JSON.stringify({
+          id, summary: input.summary, description: input.description,
+          start: { dateTime: input.startsAt, timeZone: input.timeZone },
+          end: { dateTime: input.endsAt, timeZone: input.timeZone },
+          extendedProperties: { private: { automataflowBookingId: input.bookingId } },
+        }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.ok && (await response.json() as GoogleEventResponse).id === id) return id;
+    } catch {
+      // The provider may have committed before the response was lost.
     }
-
-    const event = await response.json() as GoogleEventResponse;
-    if (!event.id) throw new ServiceUnavailableException('Google Calendar returned no event ID');
-    return event.id;
+    try {
+      const response = await fetch(base + '/' + id, { headers, signal: AbortSignal.timeout(12000) });
+      if (response.ok) {
+        const event = await response.json() as {
+          id?: string; status?: string; start?: { dateTime?: string }; end?: { dateTime?: string };
+          extendedProperties?: { private?: { automataflowBookingId?: string } };
+        };
+        if (event.id === id && event.status !== 'cancelled' &&
+            event.extendedProperties?.private?.automataflowBookingId === input.bookingId &&
+            Date.parse(event.start?.dateTime ?? '') === Date.parse(input.startsAt) &&
+            Date.parse(event.end?.dateTime ?? '') === Date.parse(input.endsAt)) return id;
+      }
+    } catch {
+      // Never release a reservation when the remote outcome is unknown.
+    }
+    throw new CalendarOutcomeUnknown('Calendar event outcome uncertain; reservation retained for reconciliation');
   }
-
 
   async deleteEvent(eventId: string): Promise<void> {
     if (this.mode === 'mock') return;

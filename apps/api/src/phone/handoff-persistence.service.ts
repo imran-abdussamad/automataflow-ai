@@ -318,10 +318,12 @@ export class HandoffPersistenceService {
         "INSERT INTO sms_messages (organisation_id, conversation_id, direction, body, status) VALUES ($1,$2,'outbound',$3,'queued') RETURNING id",
         [organisationId, conversationId, confirmation.body],
       ) as unknown as Array<{ id: string }>;
+      if (!messages[0]) throw new Error('Confirmation message insert failed');
       const outbox = await transaction.unsafe(
         'INSERT INTO sms_outbox (organisation_id, conversation_id, sms_message_id, idempotency_key, to_number, from_number, body) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id',
         [organisationId, conversationId, messages[0].id, key, confirmation.customerNumber, confirmation.fromNumber, confirmation.body],
       ) as unknown as Array<{ id: string }>;
+      if (!outbox[0]) throw new Error('Confirmation outbox insert failed');
       return outbox[0].id;
     });
   }

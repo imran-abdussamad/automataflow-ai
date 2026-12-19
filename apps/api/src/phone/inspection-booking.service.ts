@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { PhoneOutboxProcessor } from './phone-outbox.processor';
 import { PhoneRouteRegistry } from './phone-route.registry';
 import { SmsConversationPersistenceService } from './sms-conversation.persistence';
-import { CalendarProviderService } from './calendar-provider.service';
+import { CalendarProviderService, CalendarOutcomeUnknown } from './calendar-provider.service';
 import { HandoffPersistenceService } from './handoff-persistence.service';
 
 const bookingInputSchema = z.object({
@@ -130,6 +130,7 @@ export class InspectionBookingService {
       if (!available) throw new ConflictException('Google Calendar reports that this inspection slot is busy');
 
       eventId = await this.calendar.createEvent({
+        bookingId: reservation.id,
         summary: 'Roof inspection — ' + context.propertyAddress,
         description: [
           'AutomataFlow AI roofing inspection',
@@ -149,17 +150,13 @@ export class InspectionBookingService {
         customerNumber: context.customerNumber, fromNumber: route.twilioNumber, body: confirmation,
       });
     } catch (error) {
-      await this.handoffs.failBooking(
-        organisationId,
-        reservation.id,
-        error instanceof Error ? error.message : 'Unknown calendar booking error',
-      );
-      if (eventId && this.calendar.mode === 'google') {
-        try {
-          await this.calendar.deleteEvent(eventId);
-        } catch {
-          this.logger.error('Google Calendar event cleanup failed for booking ' + reservation.id);
-        }
+      if (eventId || error instanceof CalendarOutcomeUnknown) {
+        // Confirmation may have committed despite a lost database response.
+        // Do not delete the remote event or release the reserved slot.
+        this.logger.error('Booking requires reconciliation: ' + reservation.id);
+      } else {
+        await this.handoffs.failBooking(organisationId, reservation.id,
+          error instanceof Error ? error.message : 'Unknown calendar booking error');
       }
       throw error;
     }
