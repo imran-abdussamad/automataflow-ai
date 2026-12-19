@@ -1,14 +1,16 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { assertStagingSimulationConfig, stagingSimulationEnabled } from './staging-simulation';
 import { randomUUID } from 'node:crypto';
 import { SmsSendInput, SmsSendResult } from './phone.types';
 
 @Injectable()
 export class TwilioMessagingClient {
   async sendSms(input: SmsSendInput): Promise<SmsSendResult> {
+    assertStagingSimulationConfig();
     const mode = process.env.PHONE_PROVIDER_MODE ?? 'mock';
 
     if (mode === 'mock') {
-      if (process.env.NODE_ENV === 'production') {
+      if (process.env.NODE_ENV === 'production' && !stagingSimulationEnabled()) {
         throw new ServiceUnavailableException('Mock phone provider mode cannot send production customer messages');
       }
 

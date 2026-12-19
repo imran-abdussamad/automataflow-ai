@@ -1,9 +1,11 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { assertStagingSimulationConfig } from './phone/staging-simulation';
 import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
+  assertStagingSimulationConfig();
   const app = await NestFactory.create(AppModule, { cors: false });
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));

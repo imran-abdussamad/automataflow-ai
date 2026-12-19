@@ -9,6 +9,8 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { stagingSimulationEnabled, assertStagingSimulationConfig } from './staging-simulation';
 import { z } from 'zod';
 import { DashboardAuthGuard } from './dashboard-auth.guard';
 import { HandoffPersistenceService } from './handoff-persistence.service';
@@ -45,7 +47,27 @@ export class HandoffController {
     private readonly handoffs: HandoffPersistenceService,
     private readonly bookings: InspectionBookingService,
     private readonly messaging: HandoffMessagingService,
+    private readonly database: DatabaseService,
   ) {}
+
+  @Get('diagnostics')
+  async diagnostics(@Query('organisationId') organisationId?: string) {
+    const orgId = parseUuid(organisationId ?? '', 'organisationId');
+    assertStagingSimulationConfig();
+    const rows = await this.database.query<{ exists: boolean }>(
+      'SELECT EXISTS (SELECT 1 FROM organisations WHERE id = $1) AS exists', [orgId],
+    );
+    return {
+      status: 'ok',
+      database: 'ok',
+      organisationConfigured: rows[0]?.exists === true,
+      stagingSimulation: stagingSimulationEnabled(),
+      phoneProvider: process.env.PHONE_PROVIDER_MODE === 'twilio' ? 'twilio' :
+        (process.env.PHONE_PROVIDER_MODE ?? 'mock') === 'mock' ? 'mock' : 'invalid',
+      calendarProvider: process.env.CALENDAR_PROVIDER_MODE === 'google' ? 'google' :
+        (process.env.CALENDAR_PROVIDER_MODE ?? 'mock') === 'mock' ? 'mock' : 'invalid',
+    };
+  }
 
   @Get('handoffs')
   async listHandoffs(@Query('organisationId') organisationId?: string) {

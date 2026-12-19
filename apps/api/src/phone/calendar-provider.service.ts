@@ -1,4 +1,5 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { assertStagingSimulationConfig } from './staging-simulation';
 import { randomUUID } from 'node:crypto';
 
 export interface CalendarEventInput {
@@ -28,6 +29,7 @@ export class CalendarProviderService {
   private accessTokenExpiresAt = 0;
 
   get mode(): 'mock' | 'google' {
+    assertStagingSimulationConfig();
     return process.env.CALENDAR_PROVIDER_MODE === 'google' ? 'google' : 'mock';
   }
 

@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { stagingSimulationEnabled } from './staging-simulation';
 import type { Request } from 'express';
 
 export type TwilioWebhookParams = Record<string, string | string[]>;
@@ -48,6 +49,7 @@ function toTwilioParams(body: unknown): TwilioWebhookParams {
 @Injectable()
 export class TwilioSignatureService {
   assertValid(request: Request, signature?: string): void {
+    if (stagingSimulationEnabled()) throw new UnauthorizedException('External phone webhooks are disabled in staging simulation');
     const authToken = process.env.TWILIO_AUTH_TOKEN;
 
     if (!authToken) {
