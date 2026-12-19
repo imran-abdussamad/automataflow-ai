@@ -287,7 +287,7 @@ export class HandoffPersistenceService {
     return this.database.transaction(async (transaction) => {
       const rows = await transaction.unsafe(
         `UPDATE inspection_bookings
-         SET status = 'confirmed', calendar_event_id = $3, updated_at = NOW()
+         SET status = 'confirmed', calendar_event_id = $3, failure_reason = NULL, updated_at = NOW()
          WHERE id = $1 AND organisation_id = $2 AND status = 'pending'
          RETURNING conversation_id`,
         [bookingId, organisationId, calendarEventId],
@@ -326,6 +326,13 @@ export class HandoffPersistenceService {
       if (!outbox[0]) throw new Error('Confirmation outbox insert failed');
       return outbox[0].id;
     });
+  }
+
+  async markCalendarRecovery(organisationId: string, bookingId: string): Promise<void> {
+    await this.database.query(
+      "UPDATE inspection_bookings SET failure_reason='calendar-recovery:0', updated_at=NOW() WHERE id=$1 AND organisation_id=$2 AND status='pending'",
+      [bookingId, organisationId],
+    );
   }
 
   async failBooking(organisationId: string, bookingId: string, reason: string): Promise<void> {

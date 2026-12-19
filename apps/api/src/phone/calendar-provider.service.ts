@@ -142,6 +142,29 @@ export class CalendarProviderService {
     throw new CalendarOutcomeUnknown('Calendar event outcome uncertain; reservation retained for reconciliation');
   }
 
+  // Recovery is lookup-only: a missing event is not proof that an earlier insert failed.
+  async recoverEvent(bookingId: string, startsAt: string, endsAt: string): Promise<string | null> {
+    if (this.mode !== 'google') return null;
+    const id = bookingEventId(bookingId);
+    const calendarId = this.requiredEnv('GOOGLE_CALENDAR_ID');
+    const token = await this.getAccessToken();
+    const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/' +
+      encodeURIComponent(calendarId) + '/events/' + id, {
+      headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(12000),
+    });
+    if (response.status === 404 || response.status === 410) return null;
+    if (!response.ok) throw new CalendarOutcomeUnknown('Calendar recovery lookup failed');
+    const event = await response.json() as {
+      id?: string; status?: string; start?: { dateTime?: string }; end?: { dateTime?: string };
+      extendedProperties?: { private?: { automataflowBookingId?: string } };
+    };
+    if (event.id !== id || event.status === 'cancelled' ||
+        event.extendedProperties?.private?.automataflowBookingId !== bookingId ||
+        Date.parse(event.start?.dateTime ?? '') !== Date.parse(startsAt) ||
+        Date.parse(event.end?.dateTime ?? '') !== Date.parse(endsAt)) return null;
+    return id;
+  }
+
   async deleteEvent(eventId: string): Promise<void> {
     if (this.mode === 'mock') return;
     const calendarId = this.requiredEnv('GOOGLE_CALENDAR_ID');

@@ -74,6 +74,16 @@ export class HandoffController {
     };
   }
 
+  @Get('calendar-recovery')
+  async calendarRecovery(@Query('organisationId') organisationId?: string) {
+    const orgId = parseUuid(organisationId ?? '', 'organisationId');
+    const items = await this.database.query(
+      "SELECT id, conversation_id, starts_at, ends_at, updated_at, CASE WHEN failure_reason='calendar-recovery:review' THEN 'review' WHEN failure_reason LIKE 'calendar-recovery:%' THEN 'retrying' ELSE 'unclassified' END AS recovery_status FROM inspection_bookings WHERE organisation_id=$1 AND status='pending' ORDER BY updated_at LIMIT 100",
+      [orgId],
+    );
+    return { items };
+  }
+
   @Get('handoffs')
   async listHandoffs(@Query('organisationId') organisationId?: string) {
     const orgId = parseUuid(organisationId ?? '', 'organisationId');

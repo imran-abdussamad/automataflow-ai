@@ -129,6 +129,7 @@ export class InspectionBookingService {
       const available = await this.calendar.isAvailable(booking.startsAt, booking.endsAt);
       if (!available) throw new ConflictException('Google Calendar reports that this inspection slot is busy');
 
+      if (this.calendar.mode === 'google') await this.handoffs.markCalendarRecovery(organisationId, reservation.id);
       eventId = await this.calendar.createEvent({
         bookingId: reservation.id,
         summary: 'Roof inspection — ' + context.propertyAddress,

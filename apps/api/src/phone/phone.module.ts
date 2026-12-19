@@ -1,3 +1,4 @@
+import { CalendarRecoveryWorker } from './calendar-recovery.worker';
 import { Module } from '@nestjs/common';
 import { PhoneWebhookController } from './phone.controller';
 import { TwilioSmsWebhookController } from './sms-webhook.controller';
@@ -34,6 +35,7 @@ import { TwilioSignatureService } from './twilio-signature.service';
     InspectionBookingService,
     SmsBookingCoordinatorService,
     CalendarProviderService,
+    CalendarRecoveryWorker,
   ],
 })
 export class PhoneModule {}
