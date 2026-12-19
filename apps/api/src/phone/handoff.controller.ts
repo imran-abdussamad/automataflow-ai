@@ -74,6 +74,20 @@ export class HandoffController {
     };
   }
 
+  @Get('confirmation-recovery')
+  async confirmationRecovery(@Query('organisationId') organisationId?: string) {
+    const orgId = parseUuid(organisationId ?? '', 'organisationId');
+    return { items: await this.handoffs.listMissingConfirmations(orgId) };
+  }
+
+  @Post('confirmation-recovery/:bookingId')
+  async recoverConfirmation(@Param('bookingId') bookingId: string, @Body() body: unknown) {
+    const id = parseUuid(bookingId, 'bookingId');
+    const parsed = z.object({ organisationId: uuidSchema, providerVerifiedNotSent: z.literal(true) }).strict().safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Explicit provider verification required');
+    return this.handoffs.recoverHistoricalConfirmation(parsed.data.organisationId, id);
+  }
+
   @Get('calendar-recovery')
   async calendarRecovery(@Query('organisationId') organisationId?: string) {
     const orgId = parseUuid(organisationId ?? '', 'organisationId');

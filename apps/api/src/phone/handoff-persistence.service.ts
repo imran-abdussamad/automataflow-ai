@@ -328,6 +328,45 @@ export class HandoffPersistenceService {
     });
   }
 
+  async listMissingConfirmations(organisationId: string) {
+    return this.database.query(
+      `SELECT b.id, b.conversation_id, b.starts_at,
+        CASE WHEN c.status='opted_out' THEN 'opted_out' WHEN b.starts_at <= NOW() THEN 'past'
+          WHEN NOT r.enabled THEN 'route_disabled' ELSE 'provider_review_required' END AS recovery_status
+        FROM inspection_bookings b JOIN sms_conversations c ON c.id=b.conversation_id AND c.organisation_id=b.organisation_id
+        JOIN phone_routes r ON r.id=c.phone_route_id AND r.organisation_id=b.organisation_id
+        WHERE b.organisation_id=$1 AND b.status='confirmed' AND NOT EXISTS
+          (SELECT 1 FROM sms_outbox o WHERE o.idempotency_key=b.organisation_id::text || ':booking:' || b.id::text || ':confirmation')
+        ORDER BY b.starts_at LIMIT 100`, [organisationId],
+    );
+  }
+
+  async recoverHistoricalConfirmation(organisationId: string, bookingId: string) {
+    return this.database.transaction(async tx => {
+      const rows = await tx.unsafe(
+        `SELECT b.conversation_id,b.customer_number,b.property_address,b.starts_at,b.time_zone,
+          c.status AS conversation_status,r.twilio_number,r.enabled,
+          b.starts_at > NOW() AS future
+          FROM inspection_bookings b JOIN sms_conversations c ON c.id=b.conversation_id AND c.organisation_id=b.organisation_id
+          JOIN phone_routes r ON r.id=c.phone_route_id AND r.organisation_id=b.organisation_id
+          WHERE b.id=$1 AND b.organisation_id=$2 AND b.status='confirmed'
+          FOR UPDATE OF b,c,r`, [bookingId,organisationId],
+      ) as unknown as Array<{conversation_id:string;customer_number:string;property_address:string;starts_at:string;time_zone:string;conversation_status:string;twilio_number:string;enabled:boolean;future:boolean}>;
+      const row=rows[0];
+      if (!row) throw new NotFoundException('Confirmed booking not found');
+      const key=organisationId+':booking:'+bookingId+':confirmation';
+      const existing=await tx.unsafe('SELECT id FROM sms_outbox WHERE idempotency_key=$1',[key]);
+      if (existing.length) return {status:'already_recorded'};
+      if (!row.future || !row.enabled || row.conversation_status==='opted_out') throw new ConflictException('Booking is not eligible for confirmation recovery');
+      const formatted=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:row.time_zone}).format(new Date(row.starts_at));
+      const body='Your roof inspection is booked for '+formatted+' ('+row.time_zone+'). Address: '+row.property_address+'. Reply to this message if you need to make a change.';
+      const messages=await tx.unsafe("INSERT INTO sms_messages (organisation_id,conversation_id,direction,body,status) VALUES ($1,$2,'outbound',$3,'queued') RETURNING id",[organisationId,row.conversation_id,body]) as unknown as Array<{id:string}>;
+      if (!messages[0]) throw new Error('Recovery message insert failed');
+      await tx.unsafe('INSERT INTO sms_outbox (organisation_id,conversation_id,sms_message_id,idempotency_key,to_number,from_number,body) VALUES ($1,$2,$3,$4,$5,$6,$7)',[organisationId,row.conversation_id,messages[0].id,key,row.customer_number,row.twilio_number,body]);
+      return {status:'queued'};
+    });
+  }
+
   async markCalendarRecovery(organisationId: string, bookingId: string): Promise<void> {
     await this.database.query(
       "UPDATE inspection_bookings SET failure_reason='calendar-recovery:0', updated_at=NOW() WHERE id=$1 AND organisation_id=$2 AND status='pending'",
