@@ -25,7 +25,7 @@ export async function metrics(db:DatabaseService,id:string) {
         AND ((status='pending' AND updated_at<now()-interval '5 minutes') OR
           (change_id IS NOT NULL AND (retry_at IS NULL OR updated_at<now()-interval '10 minutes')))) AS calendar,
       (SELECT count(*)::int FROM business_mail WHERE organisation_id=$1 AND accepted_at IS NULL
-        AND (next_at IS NULL OR created_at<now()-interval '15 minutes')) AS mail
+        AND payload<>'{}'::jsonb AND (next_at IS NULL OR created_at<now()-interval '15 minutes')) AS mail
       FROM sms_outbox o LEFT JOIN sms_delivery_receipts d ON d.provider_sid=o.provider_sid
       WHERE o.organisation_id=$1 AND o.created_at>now()-interval '7 days'`,[id]);
   if(!row) throw new Error('Missing monitoring result');
@@ -56,7 +56,7 @@ export class Operations implements OnModuleInit, OnModuleDestroy {
       ON CONFLICT(organisation_id,purpose,period) DO NOTHING`,[org,purpose,period,JSON.stringify(payload)]);
   }
 
-  async run() {
+  async run(now=new Date()) {
     const org=process.env.DASHBOARD_ORGANISATION_ID;
     if(!org || this.running) return;
     this.running=true;
@@ -73,18 +73,18 @@ export class Operations implements OnModuleInit, OnModuleDestroy {
       }
       if(Object.values(stats).some(n=>n>0) || billingError) {
         this.log.warn('Operator review required '+JSON.stringify(stats));
-        await this.queue(org,'alert',new Date().toISOString().slice(0,10),'AutomataFlow operations alert',
+        await this.queue(org,'alert',now.toISOString().slice(0,10),'AutomataFlow operations alert',
           'Overdue SMS '+stats.overdue+' · SMS issues '+stats.issues+' · Calendar issues '+stats.calendar+
           ' · Mail issues '+stats.mail+' · Billing check failed '+billingError+'. Review your dashboard.');
       }
       if(business.settings.weekly && mailReady('weekly')) {
         const zone=business.settings.schedule?.zone || process.env.BOOKING_TIME_ZONE || 'UTC';
         const [clock]=await this.db.query<{period:string;due:boolean}>(`
-          WITH local_time AS (SELECT now() AT TIME ZONE $1::text AS t)
+          WITH local_time AS (SELECT $2::timestamptz AT TIME ZONE $1::text AS t)
           SELECT to_char(date_trunc('week',t)-interval '7 days','YYYY-MM-DD') AS period,
-            t>=date_trunc('week',t)+interval '8 hours' AS due FROM local_time`,[zone]);
+            t>=date_trunc('week',t)+interval '8 hours' AS due FROM local_time`,[zone,now.toISOString()]);
         if(clock?.due && !(await this.db.query("SELECT 1 FROM business_mail WHERE organisation_id=$1 AND purpose='weekly' AND period=$2",[org,clock.period])).length) {
-          const w=(await weeklyReport(this.db,org,'1',zone)).current;
+          const w=(await weeklyReport(this.db,org,'1',zone,now)).current;
           const pct=(n:number|null)=>n===null?'N/A':n+'%';
           if(w && w.week_start===clock.period) await this.queue(org,'weekly',clock.period,'Weekly roofing report · '+w.week_start,
             [w.week_start+' to '+w.week_end+' ('+zone+')','Missed calls '+w.missed+' · Unique callers '+w.callers,
@@ -94,8 +94,8 @@ export class Operations implements OnModuleInit, OnModuleDestroy {
         }
       }
       await this.dispatch(org);
-      await this.db.query(`UPDATE business_mail SET payload='{}'::jsonb WHERE organisation_id=$1
-        AND accepted_at IS NOT NULL AND payload<>'{}'::jsonb`,[org]);
+      await this.db.query(`UPDATE business_mail SET payload='{}'::jsonb,next_at=NULL WHERE organisation_id=$1
+        AND created_at<now()-interval '30 days' AND payload<>'{}'::jsonb`,[org]);
     } finally {this.running=false;}
   }
 

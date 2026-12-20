@@ -90,11 +90,24 @@ test('Isolated onboarding, billing retries, mail leases and expired reminders', 
     assert.equal(emails.length,2);
     assert.equal(emails[0],emails[1]);
     assert.equal((await metrics(db,org)).mail,0);
+    const monday=new Date('2026-12-14T08:00:01Z');
+    await worker.run(new Date('2026-12-14T07:59:59Z'));
+    assert.equal(emails.length,2);
+    await Promise.all([worker.run(monday),new Operations(db,billing).run(monday)]);
+    await worker.run(monday);
+    assert.equal(emails.length,3);
+    const [summary]=await db.query("SELECT payload,accepted_at FROM business_mail WHERE purpose='weekly' AND period='2026-12-07' AND organisation_id=$1",[org]);
+    assert.ok(summary.accepted_at);
+    assert.deepEqual(summary.payload,{});
     const [sms]=await db.query(`INSERT INTO sms_outbox(organisation_id,idempotency_key,to_number,from_number,body)
       VALUES ($1,$2,$3,$4,'Expired reminder') RETURNING id`,[org,org+':booking:'+randomUUID()+':reminder:2',input.destination,route]);
     let sends=0;
     await new PhoneOutboxProcessor(db,{sendSms:async()=>{sends++;}}).processById(sms.id);
     assert.equal(sends,0);
+    await db.query("UPDATE sms_outbox SET last_error='Reconcile with provider' WHERE id=$1",[sms.id]);
+    await worker.run(monday);
+    await worker.run(monday);
+    assert.equal(emails.length,4);
     assert.equal((await db.query('SELECT status FROM sms_outbox WHERE id=$1',[sms.id]))[0].status,'dead_letter');
   } finally {
     process.env=saved;
