@@ -50,6 +50,14 @@ jobs:
       - name: Build and test API
         run: pnpm --filter @automataflow/api test
 
+      - name: Build dashboard for isolated browser simulation
+        run: NODE_ENV=production pnpm --filter @automataflow/web build
+      - name: Exercise dashboard with Chrome, mock providers and disposable PostgreSQL
+        timeout-minutes: 5
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dashboard-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          NODE_PATH="$RUNNER_TEMP/dashboard-browser/node_modules" node apps/api/test/browser/dashboard.cjs
+
   web:
     runs-on: ubuntu-latest
     steps:

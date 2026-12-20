@@ -69,6 +69,20 @@ export class HandoffController {
     return this.changes.retry(parsed.data.organisationId, parseUuid(bookingId,'bookingId'), parsed.data.changeId);
   }
 
+  @Get('bookings/page/:page')
+  async inspectionPage(@Param('page') page: string, @Query('organisationId') org: string) {
+    if (!/^(0|[1-9][0-9]{0,5})$/.test(page)) throw new BadRequestException('Invalid page');
+    const rows = await this.database.query(
+      `SELECT id, customer_number, property_address, starts_at, ends_at, time_zone, revision,
+        change_id, target_start, target_end, target_zone,
+        CASE WHEN change_id IS NULL THEN NULL WHEN retry_at IS NULL THEN 'review' ELSE 'pending' END AS change_status
+       FROM inspection_bookings WHERE organisation_id=$1 AND status='confirmed'
+         AND (starts_at>now() OR change_id IS NOT NULL)
+       ORDER BY (change_id IS NOT NULL) DESC, starts_at, id LIMIT 11 OFFSET $2`,
+      [parseUuid(org,'organisationId'), Number(page)*10]);
+    return { items: rows.slice(0,10), hasMore: rows.length>10 };
+  }
+
   @Get('bookings/:bookingId')
   async bookingState(@Param('bookingId') bookingId: string, @Query('organisationId') org: string) {
     const [row] = await this.database.query(

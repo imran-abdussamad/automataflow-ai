@@ -1,5 +1,6 @@
 'use client';
 
+import Inspections from './inspections';
 import { useEffect, useMemo, useState } from 'react';
 
 type Handoff = {
@@ -31,6 +32,7 @@ function formatDate(value: string, timeZone?: string) {
 }
 
 export default function DashboardClient() {
+  const [scheduleVersion, setScheduleVersion] = useState(0);
   const [items, setItems] = useState<Handoff[]>([]);
   const [selected, setSelected] = useState<Handoff | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -181,6 +183,7 @@ export default function DashboardClient() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? 'Inspection booking failed');
+      setScheduleVersion(v => v + 1);
       setNotice('Inspection confirmed for ' + formatDate(result.startsAt, result.timeZone) +
         '. SMS confirmation ' + (result.confirmationQueued ? 'queued.' : 'not queued; check messaging logs.'));
       setSelected(null);
@@ -223,6 +226,8 @@ export default function DashboardClient() {
 
     {notice ? <div className="notice" role="status">{notice}</div> : null}
     {error ? <div className="error-banner" role="alert">{error}</div> : null}
+
+    <Inspections version={scheduleVersion} onCancel={loadHandoffs} />
 
     <div className="dashboard-layout">
       <section className="queue-panel">
