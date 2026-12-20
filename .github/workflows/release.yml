@@ -1,0 +1,54 @@
+name: Controlled production release
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Approved main commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency: automataflow-production
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && inputs.sha == github.sha && vars.RELEASE_ENABLED == 'true' && vars.BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile && pnpm --filter @automataflow/api build
+      - name: Verify provider access without sending or modifying events
+        env:
+          PHONE_PROVIDER_MODE: twilio
+          CALENDAR_PROVIDER_MODE: google
+          PHONE_WEBHOOK_ALLOW_UNSIGNED: 'false'
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_PHONE_NUMBER: ${{ secrets.TWILIO_PHONE_NUMBER }}
+          TWILIO_WEBHOOK_BASE_URL: ${{ vars.PRODUCTION_API_ORIGIN }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+        run: node apps/api/dist/phone/preflight.js --providers-only
+      - name: Release verified revision
+        env:
+          APPROVED_SHA: ${{ inputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+          RENDER_TOKEN: ${{ secrets.RENDER_TOKEN }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          PRODUCTION_API_ORIGIN: ${{ vars.PRODUCTION_API_ORIGIN }}
+          PRODUCTION_SERVICE_NAME: ${{ vars.PRODUCTION_SERVICE_NAME }}
+          VERCEL_PROJECT_NAME: ${{ vars.VERCEL_PROJECT_NAME }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node ops/release.mjs

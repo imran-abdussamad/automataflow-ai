@@ -47,6 +47,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify release controls offline
+        run: node --test ops/release.test.mjs
+
       - name: Build and test API
         run: pnpm --filter @automataflow/api test
 
