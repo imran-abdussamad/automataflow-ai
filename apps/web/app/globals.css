@@ -489,3 +489,17 @@
 .customer-messages .urgency-tag {margin-left:8px}
 .customer-messages .booking-panel input {margin-top:6px}
 .customer-messages .booking-panel label {margin-bottom:12px}
+
+.weekly-report {margin-bottom:18px;overflow-wrap:anywhere}
+.weekly-report summary {font:700 17px Manrope,sans-serif;cursor:pointer}
+.weekly-report h2 {font:700 18px Manrope,sans-serif;margin:20px 0 8px}
+.weekly-report p,.weekly-report caption {font-size:13px;color:var(--muted);line-height:1.6;text-align:left;margin:12px 0}
+.weekly-report .notice {color:#a8f1d9}
+.weekly-report table {width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.weekly-report th,.weekly-report td {text-align:right;padding:10px 6px;border-bottom:1px solid var(--line)}
+.weekly-report th:first-child {text-align:left;width:52%}
+.weekly-report tbody th {font-weight:500}
+.weekly-report td:nth-child(2) {color:var(--accent);font-weight:700}
+.weekly-report td:last-child {color:var(--muted)}
+.weekly-report tr:nth-child(8) {border-top:2px solid var(--accent)}
+@media(max-width:600px){.weekly-report table {font-size:12px}.weekly-report th,.weekly-report td {padding:10px 4px}}

@@ -1,3 +1,4 @@
+import { weeklyReport } from './weekly-report';
 import { smsActivityState } from './sms-activity';
 import { BookingChangesService } from './booking-changes.service';
 import {
@@ -60,6 +61,12 @@ export class HandoffController {
     private readonly changes: BookingChangesService,
     private readonly database: DatabaseService,
   ) {}
+
+  @Get('reports/weekly/:offset')
+  async weekly(@Param('offset') offset: string, @Query('organisationId') org: string) {
+    const report = await weeklyReport(this.database,parseUuid(org,'organisationId'),offset);
+    return { ...report, simulation: stagingSimulationEnabled() };
+  }
 
   @Get('booking-changes')
   async unresolvedBookings(@Query('organisationId') org: string) {
