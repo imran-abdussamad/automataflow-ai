@@ -72,7 +72,15 @@ test('PostgreSQL protects both slots, recovers after rollback, replaces reminder
   assert.equal(after.filter(r=>r.status==='pending').length,2);
   assert.equal(after.filter(r=>r.idempotency_key.endsWith(':reminder:2:v1')).length,1);
   await db.query("UPDATE sms_conversations SET status='opted_out' WHERE id=$1",[c.id]);
-  assert.equal((await service.request(org,b.id,1,null)).status,'cancelled');
+  calendar.changeEvent=async()=>{throw Error('calendar offline')};
+  const cancellation=await service.request(org,b.id,1,null);
+  assert.equal(cancellation.status,'pending');
+  await db.query('UPDATE inspection_bookings SET retry_at=now(),change_attempts=4 WHERE id=$1',[b.id]);
+  await service.recover();
+  await assert.rejects(service.retry(org,b.id,randomUUID()),/No matching/);
+  calendar.changeEvent=async()=> 'applied';
+  assert.equal((await service.retry(org,b.id,cancellation.changeId)).status,'cancelled');
+  await assert.rejects(service.retry(org,b.id,cancellation.changeId),/No matching/);
   await reminders.run();
   assert.ok((await rows()).every(r=>r.status==='dead_letter'));
   assert.equal(await h.isInternallyAvailable(target.startsAt,target.endsAt),true);

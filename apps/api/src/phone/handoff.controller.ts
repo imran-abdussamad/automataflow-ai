@@ -53,6 +53,22 @@ export class HandoffController {
     private readonly database: DatabaseService,
   ) {}
 
+  @Get('booking-changes')
+  async unresolvedBookings(@Query('organisationId') org: string) {
+    return this.database.query(
+      `SELECT id,revision,change_id,starts_at,ends_at,target_start,target_end,target_zone,
+       change_attempts,retry_at,CASE WHEN retry_at IS NULL THEN 'review' ELSE 'pending' END AS change_status
+       FROM inspection_bookings WHERE organisation_id=$1 AND change_id IS NOT NULL
+       ORDER BY retry_at NULLS FIRST,updated_at LIMIT 100`, [parseUuid(org,'organisationId')]);
+  }
+
+  @Post('bookings/:bookingId/retry')
+  async retryChange(@Param('bookingId') bookingId: string, @Body() body: unknown) {
+    const parsed = z.object({ organisationId: uuidSchema, changeId: uuidSchema }).strict().safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Invalid booking retry');
+    return this.changes.retry(parsed.data.organisationId, parseUuid(bookingId,'bookingId'), parsed.data.changeId);
+  }
+
   @Get('bookings/:bookingId')
   async bookingState(@Param('bookingId') bookingId: string, @Query('organisationId') org: string) {
     const [row] = await this.database.query(

@@ -83,6 +83,15 @@ export class BookingChangesService implements OnModuleInit, OnModuleDestroy {
     return { bookingId: id, changeId, status: await this.apply(changeId) };
   }
 
+  async retry(org: string, id: string, changeId: string) {
+    // Retain the attempt count. A manual retry cannot erase an earlier ambiguous write.
+    const [row] = await this.db.query(
+      `UPDATE inspection_bookings SET retry_at=now() WHERE organisation_id=$1 AND id=$2
+       AND change_id=$3 AND retry_at IS NULL RETURNING id`, [org, id, changeId]);
+    if (!row) throw new ConflictException('No matching change awaiting review');
+    return { bookingId: id, changeId, status: await this.apply(changeId) };
+  }
+
   private async apply(changeId: string) {
     // Persist the attempt before calling Google. A crash must never make an uncertain retry look like a first attempt.
     const [lease] = await this.db.query(
