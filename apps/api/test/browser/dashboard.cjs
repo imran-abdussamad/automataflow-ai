@@ -88,6 +88,16 @@ async function main() {
       assert.ok(diagnostics.stagingSimulation && diagnostics.organisationConfigured);
       assert.equal(diagnostics.phoneProvider,'mock');
       assert.equal(diagnostics.calendarProvider,'mock');
+      const business=page.locator('.business-settings');
+      await business.locator('summary').click();
+      await business.getByLabel('Business name').fill('Example Roofing');
+      await business.getByRole('button',{name:'Save business settings'}).click();
+      await business.getByText(/Settings saved/).waitFor();
+      assert.equal((await (await page.request.get(base+'/business')).json()).name,'Example Roofing');
+      assert.equal((await page.request.post(base+'/business/checkout',{headers:{origin},data:{}})).status(),503);
+      assert.equal((await fetch((await api.getUrl())+'/api/v1/dashboard/business?organisationId='+randomUUID(),
+        {headers:{Authorization:'Bearer '+process.env.DASHBOARD_API_TOKEN}})).status,403);
+      await business.locator('summary').click();
       const weekly = page.locator('.weekly-report');
       await weekly.locator('summary').click();
       await weekly.getByRole('columnheader',{name:'Selected'}).waitFor();

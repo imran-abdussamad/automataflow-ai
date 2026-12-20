@@ -1,3 +1,6 @@
+import { Operations } from './operations';
+import { BillingService } from './billing';
+import { BusinessController } from './business.controller';
 import { BookingChangesService } from './booking-changes.service';
 import { SmsDeliveryController } from './sms-delivery.controller';
 import { AppointmentReminderWorker } from './appointment-reminder.worker';
@@ -22,8 +25,9 @@ import { TwilioMessagingClient } from './twilio-messaging.client';
 import { TwilioSignatureService } from './twilio-signature.service';
 
 @Module({
-  controllers: [PhoneWebhookController, TwilioSmsWebhookController, HandoffController, SmsDeliveryController],
+  controllers: [BusinessController, PhoneWebhookController, TwilioSmsWebhookController, HandoffController, SmsDeliveryController],
   providers: [
+    Operations, BillingService,
     BookingChangesService,
     PhoneRouteRegistry,
     PhonePersistenceService,

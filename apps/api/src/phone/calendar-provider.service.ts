@@ -253,6 +253,20 @@ export class CalendarProviderService {
     }
   }
 
+  async verifyAccess() {
+    if (this.mode!=='google') throw new Error('Google Calendar is not configured');
+    const id=this.requiredEnv('GOOGLE_CALENDAR_ID');
+    const r=await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList/'+encodeURIComponent(id),{
+      headers:{Authorization:'Bearer '+await this.getAccessToken()},redirect:'error',signal:AbortSignal.timeout(10000)});
+    if(!r.ok) throw new Error('Calendar access unavailable');
+    const calendar=await r.json() as {accessRole?:string;id?:string};
+    if(!['owner','writer'].includes(calendar.accessRole || '') || (id!=='primary' && calendar.id!==id)) {
+      throw new Error('Calendar write role required');
+    }
+    const now=Date.now();
+    await this.isAvailable(new Date(now+3600000).toISOString(),new Date(now+5400000).toISOString());
+  }
+
   private requiredEnv(name: string): string {
     const value = process.env[name]?.trim();
     if (!value) throw new ServiceUnavailableException(name + ' is required when CALENDAR_PROVIDER_MODE=google');

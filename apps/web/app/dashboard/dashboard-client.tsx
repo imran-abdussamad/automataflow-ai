@@ -1,5 +1,6 @@
 'use client';
 
+import Business from './business';
 import WeeklyReport from './weekly-report';
 import CustomerMessages from './customer-messages';
 import Inspections from './inspections';
@@ -229,6 +230,7 @@ export default function DashboardClient() {
     {notice ? <div className="notice" role="status">{notice}</div> : null}
     {error ? <div className="error-banner" role="alert">{error}</div> : null}
 
+    <Business />
     <WeeklyReport />
     <Inspections version={scheduleVersion} onCancel={loadHandoffs} />
     <CustomerMessages />

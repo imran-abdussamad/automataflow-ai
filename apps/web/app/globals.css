@@ -477,18 +477,18 @@
 .inspections .booking-options { grid-template-columns:minmax(0,2fr) minmax(0,1fr) }
 @media(max-width:600px) { .inspections .booking-options { grid-template-columns:minmax(0,1fr) } }
 
-.customer-messages {margin-bottom:18px; overflow-wrap:anywhere}
-.customer-messages summary {font:700 17px Manrope,sans-serif;cursor:pointer}
-.customer-messages .notice,.customer-messages .error-banner {margin:12px 0 0}
-.customer-messages button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
-.customer-messages button:disabled {cursor:not-allowed;opacity:.55}
-.customer-messages .check-line {display:flex;align-items:center;gap:9px;margin-top:12px}
-.customer-messages .check-line input {width:auto;accent-color:var(--accent)}
-.customer-messages .booking-panel {max-width:560px}
-.customer-messages .inspection-row {font-size:13px}
-.customer-messages .urgency-tag {margin-left:8px}
-.customer-messages .booking-panel input {margin-top:6px}
-.customer-messages .booking-panel label {margin-bottom:12px}
+:is(.customer-messages,.business-settings) {margin-bottom:18px; overflow-wrap:anywhere}
+:is(.customer-messages,.business-settings) summary {font:700 17px Manrope,sans-serif;cursor:pointer}
+:is(.customer-messages,.business-settings) .notice,:is(.customer-messages,.business-settings) .error-banner {margin:12px 0 0}
+:is(.customer-messages,.business-settings) button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+:is(.customer-messages,.business-settings) button:disabled {cursor:not-allowed;opacity:.55}
+:is(.customer-messages,.business-settings) .check-line {display:flex;align-items:center;gap:9px;margin-top:12px}
+:is(.customer-messages,.business-settings) .check-line input {width:auto;accent-color:var(--accent)}
+:is(.customer-messages,.business-settings) .booking-panel {max-width:560px}
+:is(.customer-messages,.business-settings) .inspection-row {font-size:13px}
+:is(.customer-messages,.business-settings) .urgency-tag {margin-left:8px}
+:is(.customer-messages,.business-settings) .booking-panel input {margin-top:6px}
+:is(.customer-messages,.business-settings) .booking-panel label {margin-bottom:12px}
 
 .weekly-report {margin-bottom:18px;overflow-wrap:anywhere}
 .weekly-report summary {font:700 17px Manrope,sans-serif;cursor:pointer}
@@ -503,3 +503,5 @@
 .weekly-report td:last-child {color:var(--muted)}
 .weekly-report tr:nth-child(8) {border-top:2px solid var(--accent)}
 @media(max-width:600px){.weekly-report table {font-size:12px}.weekly-report th,.weekly-report td {padding:10px 4px}}
+
+.business-settings .lead-facts {margin-top:16px}

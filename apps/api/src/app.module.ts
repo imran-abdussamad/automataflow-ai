@@ -6,6 +6,6 @@ import { DatabaseModule } from './database/database.module';
 import { PhoneModule } from './phone/phone.module';
 
 @Module({
-  imports: [DatabaseModule, HealthModule, AutomationsModule, RecruitmentModule, PhoneModule],
+  imports: [DatabaseModule, HealthModule, ...(process.env.NODE_ENV==='production' ? [] : [AutomationsModule, RecruitmentModule]), PhoneModule],
 })
 export class AppModule {}
