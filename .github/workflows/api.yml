@@ -50,6 +50,17 @@ jobs:
       - name: Build and test API
         run: pnpm --filter @automataflow/api test
 
+      - name: Verify encrypted backup and isolated restore
+        env:
+          PGHOST: localhost
+          PGUSER: automataflow
+          PGDATABASE: automataflow_test
+          PGPASSWORD: automataflow_test_password
+        run: |
+          export BACKUP_KEY="$(openssl rand -hex 32)"
+          bash ops/backup.sh "$RUNNER_TEMP/test.dump.gpg"
+          bash ops/restore-test.sh "$RUNNER_TEMP/test.dump.gpg"
+          rm "$RUNNER_TEMP/test.dump.gpg"
       - name: Build dashboard for isolated browser simulation
         run: NODE_ENV=production pnpm --filter @automataflow/web build
       - name: Exercise dashboard with Chrome, mock providers and disposable PostgreSQL

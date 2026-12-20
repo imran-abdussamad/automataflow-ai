@@ -52,7 +52,7 @@ export class Operations implements OnModuleInit, OnModuleDestroy {
   private async queue(org:string,purpose:'alert'|'weekly',period:string,subject:string,text:string) {
     if(!mailReady(purpose)) return;
     const payload={from:process.env.MAIL_FROM,to:[purpose==='weekly'?process.env.REPORT_TO:process.env.ALERT_TO],subject,text};
-    await this.db.query(`INSERT INTO business_mail(organisation_id,purpose,period,payload) VALUES ($1,$2,$3,$4::jsonb)
+    await this.db.query(`INSERT INTO business_mail(organisation_id,purpose,period,payload) VALUES ($1,$2,$3,$4::text::jsonb)
       ON CONFLICT(organisation_id,purpose,period) DO NOTHING`,[org,purpose,period,JSON.stringify(payload)]);
   }
 

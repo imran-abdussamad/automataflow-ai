@@ -78,7 +78,7 @@ test('Isolated onboarding, billing retries, mail leases and expired reminders', 
     assert.equal(await billing.sync(org),'active');
     await assert.rejects(billing.checkout(org),/portal/);
     await db.query("UPDATE organisations SET settings=settings||'{\"weekly\":true}'::jsonb WHERE id=$1",[org]);
-    await db.query(`INSERT INTO business_mail(organisation_id,purpose,period,payload) VALUES ($1,'weekly','test',$2::jsonb)`,
+    await db.query(`INSERT INTO business_mail(organisation_id,purpose,period,payload) VALUES ($1,'weekly','test',$2::text::jsonb)`,
       [org,JSON.stringify({from:'ops@example.test',to:['reports@example.test'],subject:'Report',text:'Mock'})]);
     await worker.dispatch(org);
     assert.equal(emails.length,0);

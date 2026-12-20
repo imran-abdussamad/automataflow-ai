@@ -51,6 +51,7 @@ export class PhoneRouteRegistry {
       ...(route.forward_to ? { forwardTo: route.forward_to } : {}),
       ...(route.business_number ? { businessNumber: route.business_number } : {}),
       enabled: route.enabled,
+      ...(route.settings?.schedule ? {schedule:route.settings.schedule} : {}),
     };
   }
 }

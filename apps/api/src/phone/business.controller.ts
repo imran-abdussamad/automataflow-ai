@@ -45,7 +45,7 @@ export class BusinessController {
     const {organisationId,name,schedule,weekly,version}=parsed.data;
     if(weekly && !mailReady('weekly')) throw new BadRequestException('Configure report delivery first');
     return this.db.transaction(async tx=>{
-      const [row]=await tx.unsafe(`UPDATE organisations SET name=$2,settings=settings||$3::jsonb,
+      const [row]=await tx.unsafe(`UPDATE organisations SET name=$2,settings=settings||$3::text::jsonb,
         config_version=config_version+1,updated_at=now() WHERE id=$1 AND config_version=$4 RETURNING id`,
         [organisationId,name,JSON.stringify({schedule,weekly}),version]);
       if(!row) throw new ConflictException('Business changed. Refresh before saving.');

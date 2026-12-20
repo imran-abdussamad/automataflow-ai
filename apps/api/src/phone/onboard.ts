@@ -19,7 +19,7 @@ export async function onboard(db:DatabaseService, input:unknown) {
     await tx.unsafe('LOCK TABLE organisations IN SHARE ROW EXCLUSIVE MODE');
     const [existing]=await tx.unsafe('SELECT id FROM organisations LIMIT 1');
     if(existing) throw new Error('Business already provisioned. Use a separate database.');
-    await tx.unsafe('INSERT INTO organisations(id,name,slug,settings) VALUES ($1,$2,$3,$4::jsonb)',
+    await tx.unsafe('INSERT INTO organisations(id,name,slug,settings) VALUES ($1,$2,$3,$4::text::jsonb)',
       [data.id,data.name,data.slug,JSON.stringify({schedule:data.schedule})]);
     await tx.unsafe(`INSERT INTO phone_routes(organisation_id,twilio_number,mode,forward_to,business_number)
       VALUES ($1,$2,$3,$4,$5)`,[data.id,data.number,data.mode,
