@@ -64,7 +64,9 @@ export class HandoffController {
 
   @Get('reports/weekly/:offset')
   async weekly(@Param('offset') offset: string, @Query('organisationId') org: string) {
-    const report = await weeklyReport(this.database,parseUuid(org,'organisationId'),offset);
+    const id = parseUuid(org,'organisationId');
+    const [business] = await this.database.query<{zone:string|null}>("SELECT settings#>>'{schedule,zone}' AS zone FROM organisations WHERE id=$1",[id]);
+    const report = await weeklyReport(this.database,id,offset,business?.zone || undefined);
     return { ...report, simulation: stagingSimulationEnabled() };
   }
 

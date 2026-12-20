@@ -5,7 +5,10 @@ const SESSION_TTL_SECONDS = 12 * 60 * 60;
 
 function sessionSecret(): string | null {
   const secret = process.env.DASHBOARD_SESSION_SECRET;
-  return secret && secret.length >= 32 ? secret : null;
+  const org = process.env.DASHBOARD_ORGANISATION_ID;
+  const password = process.env.DASHBOARD_ACCESS_PASSWORD;
+  if (!org || !password || password.length < 16 || !secret || secret.length < 32) return null;
+  return createHmac('sha256',secret).update(JSON.stringify([org,password])).digest('hex');
 }
 
 export function createDashboardSession(): { value: string; maxAge: number } | null {
@@ -21,7 +24,7 @@ export function verifyDashboardSession(value?: string): boolean {
   const secret = sessionSecret();
   if (!secret || !value) return false;
   const [expiresAt, signature, extra] = value.split('.');
-  if (!expiresAt || !signature || extra !== undefined) return false;
+  if (!expiresAt || !signature || !/^[0-9a-f]{64}$/.test(signature) || extra !== undefined) return false;
   const expiry = Number(expiresAt);
   if (!Number.isSafeInteger(expiry) || expiry <= Math.floor(Date.now() / 1000)) return false;
   const expected = createHmac('sha256', secret).update(expiresAt).digest();

@@ -1,10 +1,14 @@
+import { DatabaseService } from '../database/database.service';
+import { ForbiddenException } from '@nestjs/common';
 import { CanActivate, ExecutionContext, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
 
 @Injectable()
 export class DashboardAuthGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
+  constructor(private readonly db: DatabaseService) {}
+
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const expected = process.env.DASHBOARD_API_TOKEN;
     if (!expected || expected.length < 32) {
       throw new ServiceUnavailableException('Dashboard API is disabled until a 32-character DASHBOARD_API_TOKEN is configured');
@@ -22,6 +26,15 @@ export class DashboardAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid dashboard bearer token');
     }
 
-    return true;
+    const requested = request.method === 'GET' ? request.query.organisationId : request.body?.organisationId;
+    const scope = process.env.DASHBOARD_ORGANISATION_ID;
+    if (scope && requested === scope) return true;
+    if (!scope && process.env.STAGING_SIMULATION === 'true') {
+      return this.db.query<{id:string}>('SELECT id FROM organisations LIMIT 2').then(rows => {
+        if (rows.length !== 1 || rows[0]?.id !== requested) throw new ForbiddenException('Organisation unavailable');
+        return true;
+      });
+    }
+    throw new ForbiddenException('Organisation unavailable');
   }
 }

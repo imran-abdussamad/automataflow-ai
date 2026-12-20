@@ -20,7 +20,7 @@ export class PhonePersistenceService {
         organisation_id, phone_route_id, call_sid, caller_number,
         dialed_number, route_mode, status
       ) VALUES ($1, $2, $3, $4, $5, $6, 'ringing')
-      ON CONFLICT (call_sid) DO UPDATE SET updated_at = NOW()`,
+      ON CONFLICT (call_sid) DO UPDATE SET updated_at = NOW() WHERE phone_calls.organisation_id=EXCLUDED.organisation_id AND phone_calls.caller_number=EXCLUDED.caller_number`,
       [route.organisationId, route.id, payload.CallSid, payload.From, route.twilioNumber, route.mode],
     );
   }
@@ -38,9 +38,9 @@ export class PhonePersistenceService {
         dialed_number, route_mode, status, ended_at
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $8 THEN NOW() ELSE NULL END)
       ON CONFLICT (call_sid) DO UPDATE
-        SET status = EXCLUDED.status,
+        SET status = CASE WHEN phone_calls.status='missed' THEN 'missed' ELSE EXCLUDED.status END,
             ended_at = EXCLUDED.ended_at,
-            updated_at = NOW()`,
+            updated_at = NOW() WHERE phone_calls.organisation_id=EXCLUDED.organisation_id AND phone_calls.caller_number=EXCLUDED.caller_number`,
       [
         route.organisationId, route.id, payload.CallSid, payload.From,
         route.twilioNumber, route.mode, status, endedAt,
@@ -61,6 +61,8 @@ export class PhonePersistenceService {
         ) VALUES ($1, $2, $3, $4, $5, $6, 'missed', NOW())
         ON CONFLICT (call_sid) DO UPDATE
           SET status = 'missed', ended_at = NOW(), updated_at = NOW()
+        WHERE phone_calls.organisation_id=EXCLUDED.organisation_id AND phone_calls.caller_number=EXCLUDED.caller_number
+          AND phone_calls.phone_route_id=EXCLUDED.phone_route_id
         RETURNING id`,
         [
           route.organisationId, route.id, payload.CallSid, payload.From,

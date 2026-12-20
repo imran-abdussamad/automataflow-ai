@@ -10,6 +10,7 @@ interface PhoneRouteRow {
   forward_to: string | null;
   business_number: string | null;
   enabled: boolean;
+  settings?: {schedule?:PhoneRoute['schedule']};
 }
 
 @Injectable()
@@ -19,7 +20,7 @@ export class PhoneRouteRegistry {
   async findByTwilioNumber(number: string): Promise<PhoneRoute | undefined> {
     const rows = await this.database.query<PhoneRouteRow>(
       `SELECT id, organisation_id, twilio_number, mode,
-              forward_to, business_number, enabled
+              forward_to, business_number, enabled, (SELECT settings FROM organisations WHERE id=phone_routes.organisation_id) AS settings
        FROM phone_routes
        WHERE twilio_number = $1 AND enabled = TRUE
        LIMIT 1`,
@@ -31,7 +32,7 @@ export class PhoneRouteRegistry {
   async findById(id: string, organisationId: string): Promise<PhoneRoute | undefined> {
     const rows = await this.database.query<PhoneRouteRow>(
       `SELECT id, organisation_id, twilio_number, mode,
-              forward_to, business_number, enabled
+              forward_to, business_number, enabled, (SELECT settings FROM organisations WHERE id=phone_routes.organisation_id) AS settings
        FROM phone_routes
        WHERE id = $1 AND organisation_id = $2 AND enabled = TRUE
        LIMIT 1`,

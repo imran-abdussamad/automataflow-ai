@@ -181,5 +181,23 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
           AND target_end > target_start AND target_zone IS NOT NULL))`,
     `CREATE INDEX booking_change_queue ON inspection_bookings(retry_at) WHERE change_id IS NOT NULL`,
     `ALTER TABLE sms_outbox ADD COLUMN booking_hold BOOLEAN NOT NULL DEFAULT FALSE`
+  ] },
+  { version:'007_business_operations', statements:[
+    `ALTER TABLE organisations ADD COLUMN settings jsonb NOT NULL DEFAULT '{}'::jsonb,
+      ADD COLUMN config_version integer NOT NULL DEFAULT 0`,
+    `CREATE TABLE business_mail (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), organisation_id uuid NOT NULL REFERENCES organisations(id) ON DELETE CASCADE,
+      purpose text NOT NULL CHECK(purpose IN ('weekly','alert')), period text NOT NULL,
+      payload jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+      attempts integer NOT NULL DEFAULT 0, next_at timestamptz DEFAULT now(), accepted_at timestamptz,
+      UNIQUE(organisation_id,purpose,period))`,
+    `CREATE INDEX business_mail_due ON business_mail(next_at) WHERE next_at IS NOT NULL`,
+    `CREATE TABLE business_billing (
+      organisation_id uuid PRIMARY KEY REFERENCES organisations(id) ON DELETE CASCADE,
+      request_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(), started_at timestamptz NOT NULL DEFAULT now(),
+      session_id text UNIQUE, customer_id text UNIQUE, subscription_id text UNIQUE,
+      status text NOT NULL DEFAULT 'starting', checked_at timestamptz)`,
+    `CREATE INDEX IF NOT EXISTS sms_outbox_report ON sms_outbox(organisation_id,sent_at) WHERE status='sent'`,
+    `CREATE INDEX IF NOT EXISTS booking_org_created ON inspection_bookings(organisation_id,created_at)`
   ] }
 ];

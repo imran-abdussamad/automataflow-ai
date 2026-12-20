@@ -10,6 +10,7 @@ interface OutboxRow {
   body: string;
   attempts: number;
   opted_out: boolean;
+  obsolete: boolean;
 }
 
 @Injectable()
@@ -94,6 +95,11 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
          locked_until = NOW() + INTERVAL '2 minutes', updated_at = NOW()
        FROM candidate WHERE o.id = candidate.id
        RETURNING o.id, o.to_number, o.from_number, o.body, o.attempts,
+         (split_part(o.idempotency_key,':',2)='booking' AND split_part(o.idempotency_key,':',4)='reminder'
+          AND NOT EXISTS (SELECT 1 FROM inspection_bookings b
+            WHERE b.organisation_id=o.organisation_id AND b.id::text=split_part(o.idempotency_key,':',3)
+              AND b.status='confirmed' AND b.change_id IS NULL AND b.starts_at > now()+interval '15 minutes'
+              AND split_part(o.idempotency_key,':',6)=CASE WHEN b.revision=0 THEN '' ELSE 'v'||b.revision::text END)) AS obsolete,
          EXISTS (SELECT 1 FROM sms_conversations c WHERE c.organisation_id = o.organisation_id
            AND c.customer_number = o.to_number AND c.status = 'opted_out') AS opted_out`,
       [id ?? null, process.env.CUSTOMER_FOLLOWUPS_ENABLED === 'true'],
@@ -102,6 +108,10 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
   }
 
   private async deliver(message: OutboxRow): Promise<void> {
+    if (message.obsolete) {
+      await this.finish(message,'dead_letter',null,'Superseded or expired reminder');
+      return;
+    }
     if (message.opted_out) {
       await this.finish(message, 'dead_letter', null, 'Customer opted out');
       return;

@@ -8,6 +8,7 @@ export interface PhoneRoute {
   forwardTo?: string;
   businessNumber?: string;
   enabled: boolean;
+  schedule?: {zone:string;start:number;end:number;minutes:number};
 }
 
 export interface TwilioVoicePayload {

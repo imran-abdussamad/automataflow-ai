@@ -125,11 +125,11 @@ export class SmsBookingCoordinatorService {
     introduction = 'Thanks. We have your roofing details.',
   ): Promise<boolean> {
     const organisationId = route.organisationId;
-    const timeZone = process.env.BOOKING_TIME_ZONE?.trim() || 'UTC';
+    const timeZone = route.schedule?.zone || process.env.BOOKING_TIME_ZONE?.trim() || 'UTC';
     const windowDays = numericSetting('BOOKING_WINDOW_DAYS', 7, 1, 14);
-    const startHour = numericSetting('BOOKING_START_HOUR', 9, 0, 22);
-    const endHour = numericSetting('BOOKING_END_HOUR', 17, 1, 23);
-    const slotMinutes = numericSetting('BOOKING_SLOT_MINUTES', 30, 15, 180);
+    const startHour = route.schedule?.start ?? numericSetting('BOOKING_START_HOUR', 9, 0, 22);
+    const endHour = route.schedule?.end ?? numericSetting('BOOKING_END_HOUR', 17, 1, 23);
+    const slotMinutes = route.schedule?.minutes ?? numericSetting('BOOKING_SLOT_MINUTES', 30, 15, 180);
 
     if (endHour <= startHour || startHour + slotMinutes / 60 > endHour) {
       this.logger.error('Invalid business hours; automatic SMS slot offers are disabled');

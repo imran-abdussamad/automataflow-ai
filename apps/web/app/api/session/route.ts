@@ -5,11 +5,22 @@ import {
   verifyDashboardPassword,
 } from '../../../lib/dashboard-session';
 
+// Bounded per-instance fallback. Apply a shared login limit at the production edge as well.
+const attempts = new Map<string,{count:number;until:number}>();
+
 export async function POST(request: NextRequest) {
   if (request.headers.get('origin') !== request.nextUrl.origin) {
     return NextResponse.json({ message: 'Cross-origin sign-in is not allowed.' }, { status: 403 });
   }
 
+  const key = process.env.VERCEL === '1' ? request.headers.get('x-vercel-forwarded-for') || 'local' : 'local';
+  const now = Date.now();
+  for (const [id,item] of attempts) if (item.until <= now) attempts.delete(id);
+  const entry = attempts.get(key) || {count:0,until:now+60000};
+  if (entry.count>=8 || (!attempts.has(key) && attempts.size>=4096)) {
+    return NextResponse.json({message:'Try again in a minute.'},{status:429,headers:{'Retry-After':'60'}});
+  }
+  attempts.set(key,{...entry,count:entry.count+1});
   const session = createDashboardSession();
   if (!session || !process.env.DASHBOARD_ACCESS_PASSWORD || process.env.DASHBOARD_ACCESS_PASSWORD.length < 16) {
     return NextResponse.json({ message: 'Dashboard sign-in is not configured on this server.' }, { status: 503 });
@@ -27,6 +38,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'The password is incorrect.' }, { status: 401 });
   }
 
+  attempts.delete(key);
   const response = NextResponse.json({ authenticated: true });
   response.cookies.set(DASHBOARD_SESSION_COOKIE, session.value, {
     httpOnly: true,

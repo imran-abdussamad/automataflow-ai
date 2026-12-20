@@ -23,6 +23,14 @@ export async function proxyDashboardRequest(
     }, { status: 503 });
   }
 
+  if (path.some(part => !/^[a-zA-Z0-9-]+$/.test(part))) {
+    return NextResponse.json({ message:'Unknown dashboard route' }, {status:404});
+  }
+  const upstreamOrigin = new URL(baseUrl);
+  const local = ['localhost','127.0.0.1','[::1]'].includes(upstreamOrigin.hostname);
+  if ((!local && upstreamOrigin.protocol !== 'https:') || upstreamOrigin.username || upstreamOrigin.password) {
+    return NextResponse.json({message:'Invalid API configuration'}, {status:503});
+  }
   const url = new URL('/api/v1/dashboard/' + path.map(encodeURIComponent).join('/'), baseUrl);
   if (method === 'GET') url.searchParams.set('organisationId', organisationId);
 
@@ -48,7 +56,7 @@ export async function proxyDashboardRequest(
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       ...(body ? { body } : {}),
-      cache: 'no-store',
+      redirect: 'error', cache: 'no-store',
       signal: AbortSignal.timeout(15000),
     });
     const responseBody = await upstream.text();
