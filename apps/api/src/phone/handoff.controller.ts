@@ -1,5 +1,7 @@
+import { BookingChangesService } from './booking-changes.service';
 import {
   BadRequestException,
+  NotFoundException,
   Body,
   Controller,
   Get,
@@ -47,8 +49,35 @@ export class HandoffController {
     private readonly handoffs: HandoffPersistenceService,
     private readonly bookings: InspectionBookingService,
     private readonly messaging: HandoffMessagingService,
+    private readonly changes: BookingChangesService,
     private readonly database: DatabaseService,
   ) {}
+
+  @Get('bookings/:bookingId')
+  async bookingState(@Param('bookingId') bookingId: string, @Query('organisationId') org: string) {
+    const [row] = await this.database.query(
+      `SELECT id,status,starts_at,ends_at,time_zone,revision,change_id,target_start,target_end,target_zone,
+       CASE WHEN change_id IS NULL THEN NULL WHEN retry_at IS NULL THEN 'review' ELSE 'pending' END AS change_status
+       FROM inspection_bookings WHERE id=$1 AND organisation_id=$2`,
+      [parseUuid(bookingId,'bookingId'),parseUuid(org,'organisationId')]);
+    if (!row) throw new NotFoundException('Booking not found');
+    return row;
+  }
+
+  @Post('bookings/:bookingId/reschedule')
+  async reschedule(@Param('bookingId') bookingId: string, @Body() body: unknown) {
+    const parsed = bookingSchema.extend({ revision: z.number().int().nonnegative() }).strict().safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Invalid reschedule request');
+    return this.changes.request(parsed.data.organisationId, parseUuid(bookingId,'bookingId'),
+      parsed.data.revision, this.bookings.parseBookingInput(parsed.data));
+  }
+
+  @Post('bookings/:bookingId/cancel')
+  async cancel(@Param('bookingId') bookingId: string, @Body() body: unknown) {
+    const parsed = z.object({ organisationId: uuidSchema, revision: z.number().int().nonnegative() }).strict().safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Invalid cancellation request');
+    return this.changes.request(parsed.data.organisationId, parseUuid(bookingId,'bookingId'), parsed.data.revision, null);
+  }
 
   @Post('handoffs/:conversationId/follow-ups')
   async scheduleFollowUps(@Param('conversationId') conversationId: string, @Body() body: unknown) {

@@ -17,6 +17,25 @@ export interface CalendarEventInput {
   timeZone: string;
 }
 
+export interface EventChange {
+  bookingId: string;
+  eventId: string;
+  changeId: string;
+  startsAt: string;
+  endsAt: string;
+  target: { startsAt: string; endsAt: string; timeZone: string } | null;
+}
+
+interface CalendarEntry {
+  id?: string;
+  status?: string;
+  etag?: string;
+  transparency?: string;
+  start?: { dateTime?: string };
+  end?: { dateTime?: string };
+  extendedProperties?: { private?: Record<string, string> };
+}
+
 interface GoogleTokenResponse {
   access_token: string;
   expires_in: number;
@@ -163,6 +182,59 @@ export class CalendarProviderService {
         Date.parse(event.start?.dateTime ?? '') !== Date.parse(startsAt) ||
         Date.parse(event.end?.dateTime ?? '') !== Date.parse(endsAt)) return null;
     return id;
+  }
+
+  async changeEvent(change: EventChange): Promise<'applied' | 'busy'> {
+    const { bookingId, eventId, target, changeId } = change;
+    if (this.mode === 'mock') {
+      if (!eventId.startsWith('mock-calendar-event-')) throw new CalendarOutcomeUnknown('Provider mismatch');
+      return 'applied';
+    }
+    if (eventId !== bookingEventId(bookingId)) throw new CalendarOutcomeUnknown('Unexpected calendar event');
+    const base = 'https://www.googleapis.com/calendar/v3/calendars/' +
+      encodeURIComponent(this.requiredEnv('GOOGLE_CALENDAR_ID')) + '/events';
+    const url = base + '/' + eventId;
+    const headers = { Authorization: 'Bearer ' + await this.getAccessToken() };
+    const read = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
+    if (!read.ok) throw new CalendarOutcomeUnknown('Calendar event unavailable');
+    const current = await read.json() as CalendarEntry;
+    if (current.id !== eventId) throw new CalendarOutcomeUnknown('Calendar event mismatch');
+    if (!target && current.status === 'cancelled') return 'applied';
+    const matches = (event: CalendarEntry, slot: { startsAt: string; endsAt: string }) =>
+      event.id === eventId && event.status === 'confirmed' &&
+      event.extendedProperties?.private?.automataflowBookingId === bookingId &&
+      Date.parse(event.start?.dateTime ?? '') === Date.parse(slot.startsAt) &&
+      Date.parse(event.end?.dateTime ?? '') === Date.parse(slot.endsAt);
+    const applied = (event: CalendarEntry) => target && matches(event, target) &&
+      event.extendedProperties?.private?.automataflowChangeId === changeId;
+    if (applied(current)) return 'applied';
+    if (!current.etag || !matches(current, change)) throw new CalendarOutcomeUnknown('Calendar event changed externally');
+
+    if (target) {
+      if (Date.parse(target.startsAt) <= Date.now()) throw new CalendarOutcomeUnknown('Target time elapsed');
+      // Free/busy cannot distinguish this appointment from a competing overlapping event.
+      const query = new URLSearchParams({ timeMin: target.startsAt, timeMax: target.endsAt, singleEvents: 'true' });
+      const response = await fetch(base + '?' + query, { headers, signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new CalendarOutcomeUnknown('Calendar availability unavailable');
+      const page = await response.json() as { items?: CalendarEntry[]; nextPageToken?: string };
+      if (!Array.isArray(page.items) || page.nextPageToken) throw new CalendarOutcomeUnknown('Incomplete calendar results');
+      if (page.items.some(e => e.id !== eventId && e.status !== 'cancelled' && e.transparency !== 'transparent')) return 'busy';
+    }
+
+    const result = await fetch(url + '?sendUpdates=none', {
+      method: target ? 'PATCH' : 'DELETE',
+      headers: { ...headers, 'If-Match': current.etag, 'Content-Type': 'application/json' },
+      body: target ? JSON.stringify({
+        start: { dateTime: target.startsAt, timeZone: target.timeZone },
+        end: { dateTime: target.endsAt, timeZone: target.timeZone },
+        extendedProperties: { private: { ...current.extendedProperties?.private, automataflowChangeId: changeId } },
+      }) : undefined,
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!result.ok || (target && !applied(await result.json() as CalendarEntry))) {
+      throw new CalendarOutcomeUnknown('Calendar change requires reconciliation');
+    }
+    return 'applied';
   }
 
   async deleteEvent(eventId: string): Promise<void> {

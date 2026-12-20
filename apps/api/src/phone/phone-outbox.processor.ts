@@ -81,7 +81,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
       `WITH candidate AS (
          SELECT id FROM sms_outbox
          WHERE ($1::uuid IS NULL OR id = $1) AND attempts < 5
-           AND available_at <= NOW() AND status IN ('pending', 'failed')
+           AND NOT booking_hold AND available_at <= NOW() AND status IN ('pending', 'failed')
          ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
        )
        UPDATE sms_outbox AS o SET status = 'processing', attempts = o.attempts + 1,

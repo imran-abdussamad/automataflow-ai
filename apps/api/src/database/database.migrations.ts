@@ -165,5 +165,21 @@ export const DATABASE_MIGRATIONS: DatabaseMigration[] = [
   },
   {version:'005_sms_delivery_receipts',statements:[
     "CREATE TABLE IF NOT EXISTS sms_delivery_receipts (provider_sid TEXT PRIMARY KEY, status TEXT NOT NULL CHECK(status IN ('queued','sending','sent','delivered','failed','undelivered')), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
-  ]}
+  ]}, 
+  { version: '006_booking_changes', statements: [
+    `ALTER TABLE inspection_bookings
+      ADD COLUMN revision INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN change_id UUID,
+      ADD COLUMN target_start TIMESTAMPTZ,
+      ADD COLUMN target_end TIMESTAMPTZ,
+      ADD COLUMN target_zone TEXT,
+      ADD COLUMN change_attempts INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN retry_at TIMESTAMPTZ,
+      ADD CONSTRAINT valid_change_target CHECK (
+        (target_start IS NULL AND target_end IS NULL AND target_zone IS NULL) OR
+        (change_id IS NOT NULL AND target_start IS NOT NULL AND target_end IS NOT NULL
+          AND target_end > target_start AND target_zone IS NOT NULL))`,
+    `CREATE INDEX booking_change_queue ON inspection_bookings(retry_at) WHERE change_id IS NOT NULL`,
+    `ALTER TABLE sms_outbox ADD COLUMN booking_hold BOOLEAN NOT NULL DEFAULT FALSE`
+  ] }
 ];

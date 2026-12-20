@@ -205,8 +205,8 @@ export class HandoffPersistenceService {
     const rows = await this.database.query(
       `SELECT id FROM inspection_bookings
        WHERE status IN ('pending', 'confirmed')
-         AND starts_at < $2::timestamptz
-         AND ends_at > $1::timestamptz
+         AND ((starts_at < $2::timestamptz AND ends_at > $1::timestamptz)
+           OR (target_start < $2::timestamptz AND target_end > $1::timestamptz))
        LIMIT 1`,
       [startsAt, endsAt],
     );
@@ -247,8 +247,8 @@ export class HandoffPersistenceService {
       const overlapping = await transaction.unsafe(
         `SELECT id FROM inspection_bookings
          WHERE status IN ('pending', 'confirmed')
-           AND starts_at < $2::timestamptz
-           AND ends_at > $1::timestamptz
+           AND ((starts_at < $2::timestamptz AND ends_at > $1::timestamptz)
+           OR (target_start < $2::timestamptz AND target_end > $1::timestamptz))
          LIMIT 1`,
         [startsAt, endsAt],
       );
@@ -335,7 +335,7 @@ export class HandoffPersistenceService {
           WHEN NOT r.enabled THEN 'route_disabled' ELSE 'provider_review_required' END AS recovery_status
         FROM inspection_bookings b JOIN sms_conversations c ON c.id=b.conversation_id AND c.organisation_id=b.organisation_id
         JOIN phone_routes r ON r.id=c.phone_route_id AND r.organisation_id=b.organisation_id
-        WHERE b.organisation_id=$1 AND b.status='confirmed' AND NOT EXISTS
+        WHERE b.organisation_id=$1 AND b.status='confirmed' AND b.change_id IS NULL AND b.revision=0 AND NOT EXISTS
           (SELECT 1 FROM sms_outbox o WHERE o.idempotency_key=b.organisation_id::text || ':booking:' || b.id::text || ':confirmation')
         ORDER BY b.starts_at LIMIT 100`, [organisationId],
     );
@@ -349,7 +349,7 @@ export class HandoffPersistenceService {
           b.starts_at > NOW() AS future
           FROM inspection_bookings b JOIN sms_conversations c ON c.id=b.conversation_id AND c.organisation_id=b.organisation_id
           JOIN phone_routes r ON r.id=c.phone_route_id AND r.organisation_id=b.organisation_id
-          WHERE b.id=$1 AND b.organisation_id=$2 AND b.status='confirmed'
+          WHERE b.id=$1 AND b.organisation_id=$2 AND b.status='confirmed' AND b.change_id IS NULL AND b.revision=0
           FOR UPDATE OF b,c,r`, [bookingId,organisationId],
       ) as unknown as Array<{conversation_id:string;customer_number:string;property_address:string;starts_at:string;time_zone:string;conversation_status:string;twilio_number:string;enabled:boolean;future:boolean}>;
       const row=rows[0];

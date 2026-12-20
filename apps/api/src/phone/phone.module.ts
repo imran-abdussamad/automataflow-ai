@@ -1,3 +1,4 @@
+import { BookingChangesService } from './booking-changes.service';
 import { SmsDeliveryController } from './sms-delivery.controller';
 import { AppointmentReminderWorker } from './appointment-reminder.worker';
 import { CalendarRecoveryWorker } from './calendar-recovery.worker';
@@ -23,6 +24,7 @@ import { TwilioSignatureService } from './twilio-signature.service';
 @Module({
   controllers: [PhoneWebhookController, TwilioSmsWebhookController, HandoffController, SmsDeliveryController],
   providers: [
+    BookingChangesService,
     PhoneRouteRegistry,
     PhonePersistenceService,
     SmsConversationPersistenceService,
