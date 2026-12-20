@@ -1,3 +1,4 @@
+import { smsActivityState } from './sms-activity';
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
@@ -92,9 +93,11 @@ export class HandoffPersistenceService {
       status: string;
       created_at: Date | string;
     }>(
-      `SELECT m.id, m.direction, m.body, m.status, m.created_at
+      `SELECT m.id, m.direction, m.body, CASE WHEN o.id IS NULL THEN m.status ELSE ${smsActivityState} END AS status, m.created_at
        FROM sms_messages m
        INNER JOIN sms_conversations c ON c.id = m.conversation_id
+       LEFT JOIN sms_outbox o ON o.sms_message_id=m.id AND o.organisation_id=m.organisation_id
+       LEFT JOIN sms_delivery_receipts d ON d.provider_sid=o.provider_sid
        WHERE c.organisation_id = $1 AND c.id = $2
        ORDER BY m.created_at ASC
        LIMIT 250`,

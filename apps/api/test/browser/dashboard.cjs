@@ -143,6 +143,9 @@ async function main() {
         await database.query("INSERT INTO sms_delivery_receipts(provider_sid,status) VALUES ($1,'undelivered')",[sid]);
         await click('Delivery issues');
         await review.getByText('undelivered',{exact:true}).waitFor();
+        const history=await (await page.request.get(base+'/handoffs/'+customer.id+'/messages')).json();
+        assert.equal(history.items.find(m=>m.body.includes('example.test/review')).status,'undelivered');
+        assert.equal(history.items.filter(m=>m.status==='stopped').length,12);
       } finally {
         await database.query('DELETE FROM sms_delivery_receipts WHERE provider_sid=$1',[sid]);
       }
@@ -174,6 +177,8 @@ async function main() {
       await panel.getByText('No upcoming inspections.').waitFor();
       assert.equal((await current()).status,'cancelled');
       assert.equal((await current()).revision,2);
+      await database.query("UPDATE sms_conversations SET status='opted_out' WHERE id=$1",[customer.id]);
+      assert.equal((await post({kind:'review',referenceId:randomUUID(),reviewUrl:'https://example.test/review',jobCompleted:true})).status(),400);
       console.log('PASS browser simulation: missed call, qualification, login, mobile reschedule, stale edit rejection, desktop cancellation');
   } finally {
     await browser?.close();

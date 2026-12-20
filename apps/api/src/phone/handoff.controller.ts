@@ -1,3 +1,4 @@
+import { smsActivityState } from './sms-activity';
 import { BookingChangesService } from './booking-changes.service';
 import {
   BadRequestException,
@@ -131,16 +132,7 @@ export class HandoffController {
       : await this.database.query(
         `WITH activity AS (
           SELECT o.id,o.to_number,o.body,o.created_at,o.available_at,o.sent_at,d.updated_at AS receipt_at,
-            CASE
-              WHEN o.booking_hold THEN 'held'
-              WHEN o.status='dead_letter' AND (o.last_error IN ('Customer replied','Operator stopped','Job completed',
-                'Customer opted out','Cancelled because the customer opted out') OR o.last_error LIKE 'Superseded%') THEN 'stopped'
-              WHEN o.status='dead_letter' THEN 'review'
-              WHEN o.status='failed' THEN 'retrying'
-              WHEN o.status='processing' THEN 'processing'
-              WHEN o.status='pending' THEN CASE WHEN o.available_at>now() THEN 'scheduled' ELSE 'queued' END
-              WHEN o.provider_sid LIKE 'MOCK-%' THEN 'simulated'
-              ELSE coalesce(d.status,'accepted') END AS state
+            ${smsActivityState} AS state
           FROM sms_outbox o LEFT JOIN sms_delivery_receipts d ON d.provider_sid=o.provider_sid
           WHERE o.organisation_id=$1
         ) SELECT * FROM activity WHERE $3::boolean=false OR state IN ('review','failed','undelivered','retrying')
