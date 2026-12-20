@@ -81,6 +81,12 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
       `WITH candidate AS (
          SELECT id FROM sms_outbox
          WHERE ($1::uuid IS NULL OR id = $1) AND attempts < 5
+           AND (split_part(idempotency_key,':',2) NOT IN ('quote','review') OR
+             ($2::boolean AND EXISTS (
+               SELECT 1 FROM sms_conversations c JOIN phone_routes r ON r.id=c.phone_route_id
+               WHERE c.id=sms_outbox.conversation_id AND c.organisation_id=sms_outbox.organisation_id
+                 AND r.organisation_id=c.organisation_id AND r.enabled AND r.twilio_number=sms_outbox.from_number
+             )))
            AND NOT booking_hold AND available_at <= NOW() AND status IN ('pending', 'failed')
          ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
        )
@@ -90,7 +96,7 @@ export class PhoneOutboxProcessor implements OnModuleInit, OnModuleDestroy {
        RETURNING o.id, o.to_number, o.from_number, o.body, o.attempts,
          EXISTS (SELECT 1 FROM sms_conversations c WHERE c.organisation_id = o.organisation_id
            AND c.customer_number = o.to_number AND c.status = 'opted_out') AS opted_out`,
-      [id ?? null],
+      [id ?? null, process.env.CUSTOMER_FOLLOWUPS_ENABLED === 'true'],
     );
     return rows[0] ?? null;
   }

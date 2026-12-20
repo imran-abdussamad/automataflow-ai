@@ -1,6 +1,7 @@
 import { BookingChangesService } from './booking-changes.service';
 import {
   BadRequestException,
+  ConflictException,
   NotFoundException,
   Body,
   Controller,
@@ -18,6 +19,12 @@ import { DashboardAuthGuard } from './dashboard-auth.guard';
 import { HandoffPersistenceService } from './handoff-persistence.service';
 import { InspectionBookingService } from './inspection-booking.service';
 import { HandoffMessagingService } from './handoff-messaging.service';
+
+const stopQuoteSql = `WITH stopped AS (
+  UPDATE sms_outbox SET status='dead_letter',last_error=$3,updated_at=now()
+  WHERE organisation_id=$1 AND conversation_id=$2 AND status IN ('pending','failed')
+    AND split_part(idempotency_key,':',2)='quote' RETURNING sms_message_id
+) UPDATE sms_messages SET status='failed' WHERE id IN (SELECT sms_message_id FROM stopped) RETURNING id`;
 
 const uuidSchema = z.string().uuid();
 const statusSchema = z.object({
@@ -109,6 +116,52 @@ export class HandoffController {
     return this.changes.request(parsed.data.organisationId, parseUuid(bookingId,'bookingId'), parsed.data.revision, null);
   }
 
+  @Get('messaging/:view/:page')
+  async messagingPage(@Param('view') view: string, @Param('page') page: string, @Query('organisationId') org: string) {
+    if (!/^(0|[1-9][0-9]{0,5})$/.test(page) || !['customers','activity','issues'].includes(view)) {
+      throw new BadRequestException('Invalid messaging page');
+    }
+    const args = [parseUuid(org,'organisationId'), Number(page)*10];
+    const rows = view === 'customers' ? await this.database.query(
+      `SELECT c.id,c.customer_number,c.property_address,c.status='opted_out' AS opted_out,r.enabled,
+        (SELECT count(*)::int FROM sms_outbox o WHERE o.organisation_id=c.organisation_id AND o.conversation_id=c.id
+          AND o.status IN ('pending','failed','processing') AND split_part(o.idempotency_key,':',2)='quote') AS remaining
+       FROM sms_conversations c JOIN phone_routes r ON r.id=c.phone_route_id AND r.organisation_id=c.organisation_id
+       WHERE c.organisation_id=$1 ORDER BY c.last_message_at DESC,c.id LIMIT 11 OFFSET $2`, args)
+      : await this.database.query(
+        `WITH activity AS (
+          SELECT o.id,o.to_number,o.body,o.created_at,o.available_at,o.sent_at,d.updated_at AS receipt_at,
+            CASE
+              WHEN o.booking_hold THEN 'held'
+              WHEN o.status='dead_letter' AND (o.last_error IN ('Customer replied','Operator stopped','Job completed',
+                'Customer opted out','Cancelled because the customer opted out') OR o.last_error LIKE 'Superseded%') THEN 'stopped'
+              WHEN o.status='dead_letter' THEN 'review'
+              WHEN o.status='failed' THEN 'retrying'
+              WHEN o.status='processing' THEN 'processing'
+              WHEN o.status='pending' THEN CASE WHEN o.available_at>now() THEN 'scheduled' ELSE 'queued' END
+              WHEN o.provider_sid LIKE 'MOCK-%' THEN 'simulated'
+              ELSE coalesce(d.status,'accepted') END AS state
+          FROM sms_outbox o LEFT JOIN sms_delivery_receipts d ON d.provider_sid=o.provider_sid
+          WHERE o.organisation_id=$1
+        ) SELECT * FROM activity WHERE $3::boolean=false OR state IN ('review','failed','undelivered','retrying')
+          ORDER BY created_at DESC,id LIMIT 11 OFFSET $2`, [...args,view==='issues']);
+    return { items: rows.slice(0,10), hasMore: rows.length>10,
+      followUpsEnabled: process.env.CUSTOMER_FOLLOWUPS_ENABLED === 'true', simulation: stagingSimulationEnabled() };
+  }
+
+  @Post('handoffs/:conversationId/stop-quotes')
+  async stopQuotes(@Param('conversationId') conversationId: string, @Body() body: unknown) {
+    const parsed = z.object({ organisationId: uuidSchema }).strict().safeParse(body);
+    if (!parsed.success) throw new BadRequestException('Invalid stop request');
+    const args = [parsed.data.organisationId,parseUuid(conversationId,'conversationId')];
+    return this.database.transaction(async tx => {
+      const [customer] = await tx.unsafe('SELECT id FROM sms_conversations WHERE organisation_id=$1 AND id=$2 FOR UPDATE',args);
+      if (!customer) throw new NotFoundException('Customer not found');
+      const rows = await tx.unsafe(stopQuoteSql,[...args,'Operator stopped']);
+      return { stopped: rows.length };
+    });
+  }
+
   @Post('handoffs/:conversationId/follow-ups')
   async scheduleFollowUps(@Param('conversationId') conversationId: string, @Body() body: unknown) {
     const id = parseUuid(conversationId, 'conversationId');
@@ -121,16 +174,34 @@ export class HandoffController {
       const rows=await tx.unsafe(`SELECT c.customer_number,c.status,r.twilio_number,r.enabled FROM sms_conversations c JOIN phone_routes r ON r.id=c.phone_route_id AND r.organisation_id=c.organisation_id WHERE c.id=$1 AND c.organisation_id=$2 FOR UPDATE OF c,r`,[id,input.organisationId]) as unknown as Array<{customer_number:string;status:string;twilio_number:string;enabled:boolean}>;
       const row=rows[0];
       if (!row || !row.enabled || row.status==='opted_out') throw new BadRequestException('Customer not eligible');
+      const prefix = input.organisationId+':'+input.kind+':'+input.referenceId+':';
+      const [prior] = await tx.unsafe(
+        'SELECT conversation_id FROM sms_outbox WHERE organisation_id=$1 AND idempotency_key LIKE $2 LIMIT 1',
+        [input.organisationId,prefix+'%']) as {conversation_id:string}[];
+      if (prior) {
+        if (prior.conversation_id !== id) throw new ConflictException('Reference already used');
+        return { queued: 0 };
+      }
+      if (input.kind === 'quote') {
+        const [active] = await tx.unsafe(
+          `SELECT id FROM sms_outbox WHERE organisation_id=$1 AND conversation_id=$2
+           AND split_part(idempotency_key,':',2)='quote' AND status IN ('pending','failed','processing') LIMIT 1`,
+          [input.organisationId,id]);
+        if (active) throw new ConflictException('A quote sequence is already active for this customer.');
+      } else {
+        const link = new URL(input.reviewUrl!);
+        if (link.username || link.password || /\s/.test(input.reviewUrl!)) throw new BadRequestException('Invalid review link');
+        await tx.unsafe(stopQuoteSql,[input.organisationId,id,'Job completed']);
+      }
       let queued=0;
       for (const day of input.kind==='quote'?[1,3,7,14]:[0]) {
-        const key=input.organisationId+':'+input.kind+':'+input.referenceId+':'+day;
-        const existing=await tx.unsafe('SELECT id FROM sms_outbox WHERE idempotency_key=$1',[key]);
-        if (existing.length) continue;
+        const key=prefix+day;
         const message=input.kind==='quote'?'Following up on your roofing quote. Do you have any questions? Reply STOP to opt out.':'Thank you for choosing our roofing team. We welcome your honest feedback: '+input.reviewUrl+' Reply STOP to opt out.';
         const m=await tx.unsafe("INSERT INTO sms_messages(organisation_id,conversation_id,direction,body,status) VALUES ($1,$2,'outbound',$3,'queued') RETURNING id",[input.organisationId,id,message]) as unknown as Array<{id:string}>;
         if (!m[0]) throw new Error('Follow-up message insert failed');
         const o=await tx.unsafe("INSERT INTO sms_outbox(organisation_id,conversation_id,sms_message_id,idempotency_key,to_number,from_number,body,available_at) VALUES ($1,$2,$3,$4,$5,$6,$7,NOW()+$8::int*interval '1 day') ON CONFLICT(idempotency_key) DO NOTHING RETURNING id",[input.organisationId,id,m[0].id,key,row.customer_number,row.twilio_number,message,day]);
-        if (!o.length) await tx.unsafe('DELETE FROM sms_messages WHERE id=$1',[m[0].id]); else queued++;
+        if (!o.length) throw new ConflictException('Reference already used');
+        queued++;
       }
       return {queued};
     });

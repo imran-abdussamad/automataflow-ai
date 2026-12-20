@@ -476,3 +476,16 @@
 .inspections .booking-panel input { min-width:0; max-width:100% }
 .inspections .booking-options { grid-template-columns:minmax(0,2fr) minmax(0,1fr) }
 @media(max-width:600px) { .inspections .booking-options { grid-template-columns:minmax(0,1fr) } }
+
+.customer-messages {margin-bottom:18px; overflow-wrap:anywhere}
+.customer-messages summary {font:700 17px Manrope,sans-serif;cursor:pointer}
+.customer-messages .notice,.customer-messages .error-banner {margin:12px 0 0}
+.customer-messages button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+.customer-messages button:disabled {cursor:not-allowed;opacity:.55}
+.customer-messages .check-line {display:flex;align-items:center;gap:9px;margin-top:12px}
+.customer-messages .check-line input {width:auto;accent-color:var(--accent)}
+.customer-messages .booking-panel {max-width:560px}
+.customer-messages .inspection-row {font-size:13px}
+.customer-messages .urgency-tag {margin-left:8px}
+.customer-messages .booking-panel input {margin-top:6px}
+.customer-messages .booking-panel label {margin-bottom:12px}

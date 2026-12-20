@@ -29,7 +29,7 @@ async function main() {
   assert.equal(dbUrl.hostname, 'localhost');
   assert.equal(dbUrl.pathname, '/automataflow_test');
   Object.assign(process.env, {
-    STAGING_SIMULATION: 'true', PHONE_PROVIDER_MODE: 'mock', CALENDAR_PROVIDER_MODE: 'mock',
+    CUSTOMER_FOLLOWUPS_ENABLED:'false', STAGING_SIMULATION: 'true', PHONE_PROVIDER_MODE: 'mock', CALENDAR_PROVIDER_MODE: 'mock',
     PHONE_WEBHOOK_ALLOW_UNSIGNED: 'false', BOOKING_TIME_ZONE: 'UTC', DASHBOARD_API_TOKEN: randomUUID(),
   });
   assertStagingSimulationConfig();
@@ -88,6 +88,66 @@ async function main() {
       assert.ok(diagnostics.stagingSimulation && diagnostics.organisationConfigured);
       assert.equal(diagnostics.phoneProvider,'mock');
       assert.equal(diagnostics.calendarProvider,'mock');
+      const messaging = page.locator('.customer-messages');
+      await messaging.locator('summary').click();
+      await messaging.getByText(/scheduling is disabled/).waitFor();
+      const [customer] = await database.query('SELECT id FROM sms_conversations WHERE organisation_id=$1',[organisationId]);
+      const follow = base+'/handoffs/'+customer.id+'/follow-ups';
+      const post = data=>page.request.post(follow,{headers:{origin},data});
+      assert.equal((await post({kind:'quote',referenceId:randomUUID()})).status(),400);
+      process.env.CUSTOMER_FOLLOWUPS_ENABLED='true';
+      const click = name=>messaging.getByRole('button',{name,exact:true}).click();
+      await click('Refresh messages');
+      const schedule = async code=>{
+        await click('Follow up on quote');
+        await messaging.getByLabel('Quote reference').fill(code);
+        await click('Schedule reminders');
+      };
+      await schedule('Q-100');
+      await messaging.getByText('4 quote follow-ups scheduled.').waitFor();
+      const count = async()=> (await database.query(
+        "SELECT count(*)::int AS n FROM sms_outbox WHERE organisation_id=$1 AND status='pending' AND split_part(idempotency_key,':',2)='quote'",[organisationId]))[0].n;
+      assert.equal(await count(),4);
+      assert.equal((await post({kind:'quote',referenceId:randomUUID()})).status(),409);
+      await click('Stop follow-ups');
+      await click('Confirm stop');
+      await messaging.getByText(/4 pending follow-ups stopped/).waitFor();
+      assert.equal(await count(),0);
+      await schedule('q-100');
+      await messaging.getByText(/already used/).waitFor();
+      assert.equal(await count(),0);
+      await schedule('Q-101');
+      await messaging.getByText('4 quote follow-ups scheduled.').waitFor();
+      await messages.recordInbound(await routes.findByTwilioNumber(to),{MessageSid:'SM-'+randomUUID(),From:from,To:to,Body:'Thanks'});
+      assert.equal(await count(),0);
+      await click('Refresh messages');
+      await schedule('Q-102');
+      await messaging.getByText('4 quote follow-ups scheduled.').waitFor();
+      assert.equal((await post({kind:'review',referenceId:randomUUID(),reviewUrl:'https://example.test/review'})).status(),400);
+      await click('Request review');
+      await messaging.getByLabel('Job reference').fill('JOB-101');
+      await messaging.getByLabel('Review link').fill('https://example.test/review');
+      await messaging.getByLabel(/job is complete/).check();
+      await click('Queue review request');
+      await messaging.getByText('Review request queued.').waitFor();
+      assert.equal(await count(),0);
+      const reviews=await database.query("SELECT id FROM sms_outbox WHERE organisation_id=$1 AND split_part(idempotency_key,':',2)='review'",[organisationId]);
+      assert.equal(reviews.length,1);
+      await outbox.processById(reviews[0].id);
+      await click('SMS activity');
+      const review=messaging.locator('article').filter({hasText:'example.test/review'});
+      await review.getByText('Simulated').waitFor();
+      const sid='SM'+randomUUID().replaceAll('-','');
+      try {
+        await database.query('UPDATE sms_outbox SET provider_sid=$2 WHERE id=$1',[reviews[0].id,sid]);
+        await database.query("INSERT INTO sms_delivery_receipts(provider_sid,status) VALUES ($1,'undelivered')",[sid]);
+        await click('Delivery issues');
+        await review.getByText('undelivered',{exact:true}).waitFor();
+      } finally {
+        await database.query('DELETE FROM sms_delivery_receipts WHERE provider_sid=$1',[sid]);
+      }
+      await messaging.locator('summary').click();
+      console.log('PASS customer messaging: feature flag, quote deduplication, manual stop, reply stop, review, delivery issues');
       const panel = page.locator('.inspections');
       await panel.locator('summary').click();
       const button = name => panel.getByRole('button',{ name, exact:true }).click();
