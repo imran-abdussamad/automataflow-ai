@@ -43,13 +43,18 @@ export default function WeeklyReport() {
   const [open,setOpen] = useState(false);
   const [offset,setOffset] = useState(1);
   const [version,setVersion] = useState(0);
-  const [report,setReport] = useState<Report>();
+  const [loaded,setLoaded] = useState<{offset:number;version:number;data:Report}>();
+  // Never render or export a previous response under the newly selected week.
+  const report = open && loaded?.offset===offset && loaded.version===version ? loaded.data : undefined;
   const [error,setError] = useState('');
 
   useEffect(()=>{
-    if (!open) return;
+    if (!open) {
+      setLoaded(undefined);
+      return;
+    }
     const controller = new AbortController();
-    setReport(undefined);
+    setLoaded(undefined);
     setError('');
     async function loadReport() {
       try {
@@ -57,7 +62,7 @@ export default function WeeklyReport() {
         if (response.status===401) throw new Error('Session expired. Sign in to view the report.');
         if (!response.ok) throw new Error('Unable to load this week. Try refreshing the report.');
         const data = await response.json();
-        if (!controller.signal.aborted) setReport(data);
+        if (!controller.signal.aborted) setLoaded({offset,version,data});
       } catch (reason) {
         if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Unable to load report.');
       }

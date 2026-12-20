@@ -90,7 +90,17 @@ async function main() {
       assert.equal(diagnostics.calendarProvider,'mock');
       const weekly = page.locator('.weekly-report');
       await weekly.locator('summary').click();
+      await weekly.getByRole('columnheader',{name:'Selected'}).waitFor();
+      // Hold the new response until we verify that last week's data has left the screen.
+      let release;
+      const gate = new Promise(resolve=>{release=resolve;});
+      await page.route(base+'/reports/weekly/0',async route=>{await gate;await route.continue();},{times:1});
       await weekly.getByRole('button',{name:'This week'}).click();
+      try {
+        await weekly.getByText('Loading weekly totals…').waitFor();
+        assert.equal(await weekly.locator('table').count(),0);
+        assert.equal(await weekly.getByText('Download CSV').count(),0);
+      } finally { release(); }
       await weekly.getByText(/Week in progress/).waitFor();
       const metric = label=>weekly.getByRole('rowheader',{name:label,exact:true}).locator('..').locator('td').first().innerText();
       assert.equal(await metric('Missed calls'),'1');
