@@ -1,0 +1,54 @@
+# AutomataFlow launch and recovery guide
+
+**Decision as of December 20, 2026 — staging only.** The inspected Render service uses the roofing feature branch. Its free PostgreSQL database is marked to expire January 17, 2027. The dashboard settings on Vercel target previews. No production database, approved backup destination, or live messaging, calendar, email or billing setup was verified. Keep the release switch off.
+
+## Security and reliability review
+
+| Area | Implemented controls | Remaining work before launch |
+| --- | --- | --- |
+| Customer isolation | One database, phone route, calendar and service pair per business. Server proxy sets the organisation. API token and organisation are checked together. Only simulation can infer a single organisation. | Confirm production and staging have distinct accounts, keys and storage. Never share a database or calendar among customers with this design. |
+| Operator login | Signed, HTTP-only, same-site cookie with a 12-hour expiry. Changing the password, organisation or signing secret invalidates sessions. Origin checks protect writes. | The workspace still uses one operator password. The local throttle resets across restarts and replicas. Add shared rate limiting and individual accounts with MFA before granting access to multiple operators. |
+| Data protection | Reports use totals. Email recipients are server-configured. Accepted email payloads are cleared. Unaccepted payloads expire after 30 days when the worker runs. | Review access to names, phone numbers, property addresses, transcripts, payment references and logs. Define retention, erasure and backup expiration with the business. No automatic deletion of conversation history is implemented. |
+| Messaging | Signed callbacks, queued sends, leases, opt-outs, duplicate keys, terminal receipts and stale reminder checks. | A provider timeout can mean acceptance. Reconcile uncertain messages against the provider before any manual resend. Check consent, sender registration and applicable message rules. |
+| Scheduling | Local slot reservations, event ownership checks, conditional updates and recovery with operator review. | An unrelated external calendar writer can still book between a check and update. Reconcile external changes before retrying. |
+| Availability | Database readiness, operator counters, periodic recovery and alert emails. | Use an always-on API, external uptime checks and independent email failure alerts. A stopped process or unavailable database cannot alert through itself. |
+| Billing | Hosted Stripe checkout and portal. Server sets prices, reconciles subscriptions and reuses a checkout key after uncertain outcomes. | Verify hosted test checkout, cancellation, failed renewals and portal settings. Billing state does not automatically suspend access. Review taxes and receipts. |
+| Backups | Encrypted PostgreSQL 16 export and restore in a fresh container. The CI test uses disposable data. | Configure a private destination, independent key recovery, lifecycle and a production restore drill. A CI restore is not a customer backup. |
+
+This is a code and deployment configuration review with automated tests. It does not certify compliance or independently test the live accounts.
+
+## 1. Provision a single business
+
+Keep credentials in deployment secret stores. Do not commit environment files or paste credentials in issues. Use a new empty PostgreSQL database. Set NODE_ENV=production, DATABASE_URL and DATABASE_SSL=true on its trusted runner. Build with pnpm install --frozen-lockfile and pnpm --filter @automataflow/api build.
+
+1. Generate a business UUID for DASHBOARD_ORGANISATION_ID. Set ONBOARD_CONFIRM to that UUID for this command only. Set BUSINESS_NAME, BUSINESS_SLUG, TWILIO_PHONE_NUMBER, BUSINESS_PHONE and ROUTE_MODE. Numbers use E.164 and must differ. Use dedicated_number to forward calls to the business or existing_number_forward for a carrier forwarding missed calls to Twilio.
+2. Set BOOKING_TIME_ZONE to an IANA name, BOOKING_START_HOUR, BOOKING_END_HOUR and BOOKING_SLOT_MINUTES. Run `node apps/api/dist/phone/onboard.js`. It migrates the database and inserts the first business and route in a transaction. Existing businesses block onboarding. Remove ONBOARD_CONFIRM afterwards.
+3. Set independent high-entropy DASHBOARD_API_TOKEN and DASHBOARD_SESSION_SECRET values of at least 32 characters. Set DASHBOARD_ACCESS_PASSWORD to at least 16 characters. The web service needs the password, session secret, API token, organisation UUID and API_BASE_URL. The API needs the same UUID and token and the HTTPS DASHBOARD_ORIGIN. Avoid trailing paths. Never expose secrets through NEXT_PUBLIC variables.
+4. Sign in and open **Business settings & service health**. Verify the phone route count, business name, time zone and slot length. Changes apply to new slot offers. Existing reservations keep their times.
+
+## 2. Verify integrations
+
+Keep STAGING_SIMULATION=true on staging with mock phone and calendar providers and no live credentials. Do not switch the staging database to live mode. Isolate Stripe test accounts from production.
+
+- **Phone and calendar** — On production only, configure STAGING_SIMULATION=false, PHONE_PROVIDER_MODE=twilio, PHONE_WEBHOOK_ALLOW_UNSIGNED=false, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, TWILIO_WEBHOOK_BASE_URL, CALENDAR_PROVIDER_MODE=google, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN and GOOGLE_CALENDAR_ID. Use the public HTTPS API origin for the webhook base. Voice and SMS must POST to /api/v1/webhooks/twilio/voice and /api/v1/webhooks/twilio/sms. The calendar must appear in the connected account's calendar list with writer or owner access. Enable APPOINTMENT_REMINDERS_ENABLED and CUSTOMER_FOLLOWUPS_ENABLED only after reviewing queued work.
+- **Email** — Set MAIL_MODE=resend, RESEND_API_KEY, MAIL_FROM, REPORT_TO and ALERT_TO. Verify the sender and approved recipients. Weekly reports require a separate dashboard opt-in. The worker catches up after Monday at 08:00 in the configured time zone until the week ends. It sends the previous completed week. One aggregate alert per UTC day covers outstanding issues. Provider acceptance does not prove inbox delivery. Inspect business_mail for unresolved attempts. Never replay an old request without checking the provider first.
+- **Billing** — Use BILLING_MODE=test and a test STRIPE_SECRET_KEY in an isolated test deployment. Use BILLING_MODE=live with the corresponding production key only after payment authorization. Enable the Stripe portal. The first invoice includes USD 297 monthly service and USD 300 setup before taxes. Status sync runs about every 15 minutes while the API is awake and can be requested manually. If checkout creation remains uncertain after 22 hours, reconcile the request ID with Stripe before creating another session.
+- **Checks** — Run `node apps/api/dist/phone/preflight.js --providers-only` to verify Twilio number configuration and calendar access without sending SMS or changing events. Run the full command without that option only on the intended deployment. It initializes the database, applies migrations and checks the business, flags and providers. Neither check proves handset delivery, actual event creation, successful payment or email delivery.
+
+## 3. Back up and restore
+
+The daily job runs at 02:27 UTC from main only when BACKUPS_ENABLED=true. Configure a dedicated trusted self-hosted runner labelled automataflow-backup with Docker, Bash, GnuPG, AWS CLI and access to the private database. Restrict this runner group to approved workflows. Keep external database access closed.
+
+In the backups environment configure PGHOST, PGUSER, PGPASSWORD, PGDATABASE and BACKUP_KEY as secrets. Use a strong random single-line key of at least 32 characters with a separately recoverable copy. Set BACKUP_BUCKET to a private bucket name. Grant the runner write access to the automataflow prefix and use a separate restore identity. Confirm TLS hostname verification and restrict read access. Enable retention and failure notifications. Storage and runner costs require prior approval.
+
+Each job restores a new encrypted dump in an isolated container before upload. Confirm the uploaded object can be retrieved independently. For a drill, download a chosen encrypted snapshot to a trusted host, supply the matching BACKUP_KEY and run `bash ops/restore-test.sh path/to/snapshot.dump.gpg`. Record the recovery time, snapshot timestamp and affected business. The script removes the disposable verification database. For actual recovery restore to a separate empty database with all outbound workers stopped, verify schema and counts, reconcile provider records since the snapshot and approve cutover before reconnecting workers. Never restore directly over the only database.
+
+## 4. Release and rollback
+
+1. Keep RELEASE_ENABLED unset until production has an independent service, tested configuration and approval. Configure branch protection and required environment reviewers. Disable automatic production deployment on both providers before merging. Use the Render production service's own HTTPS URL as PRODUCTION_API_ORIGIN. Keep the Vercel project linked to the same GitHub repository.
+2. In GitHub's production environment configure the provider secrets listed in release.yml, RENDER_TOKEN and VERCEL_TOKEN with minimum scope. Set RENDER_SERVICE_ID, PRODUCTION_SERVICE_NAME, PRODUCTION_API_ORIGIN, VERCEL_PROJECT_ID, VERCEL_PROJECT_NAME and VERCEL_TEAM_ID. Ensure runtime and preflight credentials point to the same provider accounts.
+3. Review the exact main revision. Require successful application checks, a successful backup job within 26 hours, manual review of provider settings and an approved rollback pair. Enable the repository switches and manually dispatch **Controlled production release** with the full main SHA. The workflow performs read-only provider checks, checks the backup job and target configuration, deploys Render, checks database readiness, then requests the Vercel deployment. It verifies both revision IDs.
+4. Verify operator sign-in and authenticated diagnostics, including the intended organisation and provider modes. Inspect queues and alerts. Real test messages, events and charges require separate approval. Disable RELEASE_ENABLED again.
+5. If the API has deployed but the frontend fails, stop the rollout. Keep or restore the last compatible web build and roll the API back to its recorded compatible revision. Do not reverse migrations blindly. If data recovery is needed, follow the separate restore procedure above. Reconcile payments, calendar operations and pending messages before resuming.
+
+The manual release path has offline tests. Production credentials, destinations, network access, provider permissions and rollback are outside those tests.

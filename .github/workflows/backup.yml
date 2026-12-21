@@ -1,0 +1,39 @@
+name: Encrypted database backup
+on:
+  schedule:
+    - cron: '27 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: automataflow-database-backup
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main' && vars.BACKUPS_ENABLED == 'true'
+    environment: backups
+    runs-on: [self-hosted, automataflow-backup]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Encrypt and verify a fresh snapshot
+        env:
+          PGHOST: ${{ secrets.PGHOST }}
+          PGDATABASE: ${{ secrets.PGDATABASE }}
+          PGUSER: ${{ secrets.PGUSER }}
+          PGPASSWORD: ${{ secrets.PGPASSWORD }}
+          PGSSLMODE: verify-full
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+        run: |
+          set -euo pipefail
+          : "${BACKUP_BUCKET:?}"
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          export GNUPGHOME="$work"
+          file="$(date -u +%Y%m%dT%H%M%SZ)-$GITHUB_RUN_ID.dump.gpg"
+          bash ops/backup.sh "$work/$file"
+          unset PGPASSWORD
+          bash ops/restore-test.sh "$work/$file"
+          unset BACKUP_KEY
+          aws s3 cp --only-show-errors --sse AES256 "$work/$file" "s3://$BACKUP_BUCKET/automataflow/$file"

@@ -1,0 +1,94 @@
+name: Application checks
+
+on:
+  push:
+    branches:
+      - main
+      - feat/twilio-missed-call-recovery
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: automataflow_test
+          POSTGRES_USER: automataflow
+          POSTGRES_PASSWORD: automataflow_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U automataflow -d automataflow_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://automataflow:automataflow_test_password@localhost:5432/automataflow_test
+      DATABASE_SSL: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify release controls offline
+        run: node --test ops/release.test.mjs
+
+      - name: Build and test API
+        run: pnpm --filter @automataflow/api test
+
+      - name: Verify encrypted backup and isolated restore
+        env:
+          PGHOST: localhost
+          PGUSER: automataflow
+          PGDATABASE: automataflow_test
+          PGPASSWORD: automataflow_test_password
+        run: |
+          export BACKUP_KEY="$(openssl rand -hex 32)"
+          bash ops/backup.sh "$RUNNER_TEMP/test.dump.gpg"
+          bash ops/restore-test.sh "$RUNNER_TEMP/test.dump.gpg"
+          rm "$RUNNER_TEMP/test.dump.gpg"
+      - name: Build dashboard for isolated browser simulation
+        run: NODE_ENV=production pnpm --filter @automataflow/web build
+      - name: Exercise dashboard with Chrome, mock providers and disposable PostgreSQL
+        timeout-minutes: 5
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dashboard-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          NODE_PATH="$RUNNER_TEMP/dashboard-browser/node_modules" node apps/api/test/browser/dashboard.cjs
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js dashboard
+        run: pnpm --filter @automataflow/web build
