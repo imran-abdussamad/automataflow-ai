@@ -42,9 +42,9 @@ export default function Setup() {
   const feedback=<div role="alert">{error && <p>{error} <a href="/dashboard/setup">Reload saved settings</a></p>}</div>;
   if(!info) return <main className={s.wrap}>{error?feedback:'Loading your business…'}</main>;
   const {schedule,name,weekly,version,metrics}=info;
-  const review=info.review??{team:false,call:false,calendar:false};
   const phone=info.phoneLive && !!info.routes && !info.simulation;
   const calendar=info.calendarLive && !info.simulation;
+  const review={team:!!info.review?.team,call:phone && !!info.review?.call,calendar:calendar && !!info.review?.calendar};
   const checks:[boolean,string,string][]=[
     [phone,'Live phone routing','Ask support to connect a Twilio number and verify forwarding.'],
     [calendar,'Google Calendar','Ask support to connect your inspection calendar.'],

@@ -97,7 +97,7 @@ export default function DashboardClient() {
       const response = await fetch('/api/dashboard/handoffs/' + item.id + '/messages', { cache: 'no-store' });
       const result = await response.json();
       if (request !== conversationRequest.current) return;
-            if (!response.ok) throw new Error(result.message ?? 'Could not load conversation');
+      if (!response.ok) throw new Error(result.message ?? 'Could not load conversation');
       setMessages(result.items ?? []);
     } catch (reason) {
       if (request === conversationRequest.current) setError(reason instanceof Error ? reason.message : 'Could not load conversation');

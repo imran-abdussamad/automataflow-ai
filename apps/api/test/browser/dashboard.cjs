@@ -82,6 +82,7 @@ async function main() {
       }
       const base = origin+'/api/dashboard';
       assert.equal((await fetch(base+'/bookings/page/0')).status,401);
+      {
       const click=name=>page.getByRole('button',{name,exact:true}).click();
       const mobileFits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       const writes=[];
@@ -141,6 +142,7 @@ async function main() {
       assert.equal((await save(stale)).status(),409);
       assert.equal((await save({...stale,version:before.version+1,review:{team:true,call:true,calendar:true}})).status(),400);
       await page.goto(origin+'/dashboard');
+      }
       const business=page.locator('.business-settings');
       await business.locator('summary').click();
       await business.getByLabel('Business name').fill('Example Roofing');

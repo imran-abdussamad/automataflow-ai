@@ -9,6 +9,17 @@ import { stagingSimulationEnabled } from './staging-simulation';
 
 const reviewSchema=z.object({team:z.boolean(),call:z.boolean(),calendar:z.boolean()}).strict();
 const request=z.object({organisationId:z.string().uuid()}).strict();
+function providers() {
+  const env=process.env;
+  const live=!stagingSimulationEnabled();
+  return {
+    phoneLive:live && env.PHONE_PROVIDER_MODE==='twilio' && !!env.TWILIO_ACCOUNT_SID &&
+      !!env.TWILIO_AUTH_TOKEN && !!env.TWILIO_WEBHOOK_BASE_URL &&
+      !!env.TWILIO_API_KEY_SID===!!env.TWILIO_API_KEY_SECRET,
+    calendarLive:live && env.CALENDAR_PROVIDER_MODE==='google' && !!env.GOOGLE_CALENDAR_ID &&
+      !!env.GOOGLE_CLIENT_ID && !!env.GOOGLE_CLIENT_SECRET && !!env.GOOGLE_REFRESH_TOKEN
+  };
+}
 function orgId(body:unknown) {
   const parsed=request.safeParse(body);
   if(!parsed.success) throw new BadRequestException('Invalid organisation');
@@ -34,7 +45,7 @@ export class BusinessController {
     const env=process.env;
     const review=reviewSchema.safeParse(r.settings.review);
     return {numbers:r.numbers,review:review.success?review.data:null,
-      phoneLive:env.PHONE_PROVIDER_MODE==='twilio',calendarLive:env.CALENDAR_PROVIDER_MODE==='google',
+      ...providers(),
       name:r.name,version:r.config_version,weekly:r.settings.weekly===true,schedule:r.settings.schedule || {
       zone:env.BOOKING_TIME_ZONE||'UTC',start:Number(env.BOOKING_START_HOUR||9),end:Number(env.BOOKING_END_HOUR||17),
       minutes:Number(env.BOOKING_SLOT_MINUTES||30)},routes:r.routes,lastReport:r.last_report,simulation:stagingSimulationEnabled(),
@@ -48,8 +59,9 @@ export class BusinessController {
       schedule:scheduleSchema,weekly:z.boolean(),review:reviewSchema.optional()}).strict().safeParse(body);
     if(!parsed.success) throw new BadRequestException('Check business name, time zone, hours and duration');
     const {organisationId,name,schedule,weekly,version,review}=parsed.data;
-    if(stagingSimulationEnabled() && (review?.call || review?.calendar)) {
-      throw new BadRequestException('Live tests cannot be confirmed in simulation');
+    const {phoneLive,calendarLive}=providers();
+    if((review?.call && !phoneLive) || (review?.calendar && !calendarLive)) {
+      throw new BadRequestException('Connect live services before confirming tests');
     }
     if(weekly && !mailReady('weekly')) throw new BadRequestException('Configure report delivery first');
     return this.db.transaction(async tx=>{
