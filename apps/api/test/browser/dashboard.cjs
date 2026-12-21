@@ -113,6 +113,7 @@ async function main() {
       await page.getByLabel('Dashboard password').fill(password);
       await page.getByRole('button',{name:'Open dashboard'}).click();
       await page.waitForURL('**/dashboard');
+      console.log("PASS interactive demo, urgent handoff and opt-out");
       const diagnostics = await (await page.request.get(base+'/diagnostics')).json();
       assert.ok(diagnostics.stagingSimulation && diagnostics.organisationConfigured);
       assert.equal(diagnostics.phoneProvider,'mock');
@@ -143,6 +144,7 @@ async function main() {
       assert.equal((await save({...stale,version:before.version+1,review:{team:true,call:true,calendar:true}})).status(),400);
       await page.goto(origin+'/dashboard');
       }
+      console.log('PASS setup, launch checks, simulation and stale saves');
       const business=page.locator('.business-settings');
       await business.locator('summary').click();
       await business.getByLabel('Business name').fill('Example Roofing');
@@ -272,6 +274,50 @@ async function main() {
       console.log('PASS weekly report: conversion, aggregate CSV and cancellation');
       await database.query("UPDATE sms_conversations SET status='opted_out' WHERE id=$1",[customer.id]);
       assert.equal((await post({kind:'review',referenceId:randomUUID(),reviewUrl:'https://example.test/review',jobCompleted:true})).status(),400);
+      // Exercise two synthetic leads without sending a real reply.
+      {
+        const list=base+'/handoffs';
+        const leads=['First','Second'].map(customerNumber=>({
+          id:randomUUID(),customerNumber,lastMessageAt:new Date().toISOString(),activeLeak:null
+        }));
+        await page.route(list,route=>route.fulfill({json:{items:leads}}));
+        let resume;
+        const paused=new Promise(resolve=>{resume=resolve;});
+        for(const [i,item] of leads.entries()){
+          await page.route(list+'/'+item.id+'/messages',async route=>{
+            if(i===0) await paused;
+            await route.fulfill({json:{items:[{id:item.id,direction:'inbound',body:item.customerNumber+' inquiry',
+              status:'received',createdAt:item.lastMessageAt}]}});
+          });
+        }
+        await page.reload();
+        const queue=page.locator('.handoff-list');
+        const draft=page.getByLabel('Reply to customer');
+        const delayed=page.waitForResponse(list+'/'+leads[0].id+'/messages');
+        await queue.getByText('First',{exact:true}).click();
+        await draft.fill('First draft');
+        await page.getByLabel('Inspection start time').fill('2030-04-01T12:00');
+        await queue.getByText('Second',{exact:true}).click();
+        await page.getByText('Second inquiry').waitFor();
+        resume();
+        await (await delayed).finished();
+        assert.equal(await draft.inputValue(),'');
+        assert.equal(await page.getByLabel('Inspection start time').inputValue(),'');
+        const ids=[];
+        await page.route(list+'/'+leads[1].id+'/reply',route=>{
+          ids.push(route.request().postDataJSON().clientMessageId);
+          return route.fulfill(ids.length===1?{status:503,json:{message:'Try again'}}:{json:{queued:false}});
+        });
+        await draft.fill('Second draft');
+        const send=page.getByRole('button',{name:'Send SMS reply'});
+        await send.click();
+        await page.getByText('Try again',{exact:true}).waitFor();
+        assert.equal(await page.getByText('First inquiry').count(),0);
+        await send.click();
+        await page.getByText('This reply was already submitted.').waitFor();
+        assert.ok(ids[0] && ids.length===2 && ids[0]===ids[1]);
+      }
+      console.log('PASS lead isolation, delayed transcripts and safe SMS retries');
       console.log('PASS browser simulation: missed call, qualification, login, mobile reschedule, stale edit rejection, desktop cancellation');
   } finally {
     await browser?.close();

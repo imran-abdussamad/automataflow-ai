@@ -300,11 +300,11 @@ export default function DashboardClient() {
           <div className="booking-panel">
             <div className="transcript-heading"><h3>Book inspection</h3><span>30-minute default</span></div>
             <label htmlFor="inspection-time">Inspection start time</label>
-            <input id="inspection-time" type="datetime-local" value={startsAt}
-              onChange={(event) => { setStartsAt(event.target.value); setAvailability(null); }} />
+            <input id="inspection-time" disabled={busy} type="datetime-local" value={startsAt}
+              onChange={(event) => { setStartsAt(event.target.value); setAvailability(null); setNotice(''); }} />
             <div className="booking-options">
               <div><label htmlFor="duration">Duration</label>
-                <select id="duration" value={duration} onChange={(event) => { setDuration(event.target.value); setAvailability(null); }}>
+                <select id="duration" disabled={busy} value={duration} onChange={(event) => { setDuration(event.target.value); setAvailability(null); setNotice(''); }}>
                   <option value="30">30 minutes</option><option value="45">45 minutes</option>
                   <option value="60">1 hour</option><option value="90">90 minutes</option>
                 </select>
