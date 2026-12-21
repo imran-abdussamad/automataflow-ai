@@ -1,0 +1,36 @@
+.stage{max-width:1020px;margin:auto;padding:24px clamp(14px,4vw,42px) 60px;color:#edf3fb}
+.stage nav,.contact,.card dl div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.stage a{color:var(--accent);text-decoration:none;font-weight:700}
+.stage button,.cta{font:inherit;font-weight:700;border:0;cursor:pointer;background:var(--accent);color:#072624;border-radius:14px;padding:13px 16px}
+.stage button:hover,.cta:hover{filter:brightness(1.12)}
+.stage nav button,.choices .stop{background:transparent;color:#bdd0e5;border:1px solid #334760;padding:10px 14px}
+.stage header{text-align:center;padding:34px 0}
+.stage small{display:block;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.09em}
+.stage h1,.stage h2{font:800 clamp(30px,4vw,48px)/1.1 Manrope,sans-serif;letter-spacing:-.045em;margin:12px 0}
+.stage h2{font-size:26px}
+.stage p,.card span{color:#bed0e6;line-height:1.5;margin:6px 0}
+.stage header p:last-child,.stage aside>p{font-size:14px;color:#a2b6ce}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,6vw,78px);align-items:center}
+.phone,.card{background:#101c30;border:1px solid #31465e;border-radius:24px;overflow:hidden;box-shadow:0 20px 65px #0003}
+.phone{border:6px solid #34445a;border-radius:36px;background:#091224}
+.contact{background:#18253a;padding:16px 22px;justify-content:start;font-weight:bold}
+.contact small{margin-top:4px;color:#c4d5eb;letter-spacing:0}
+.contact b,.ring{background:#215349;display:grid;place-items:center;color:var(--accent);border-radius:50%;width:44px;height:44px}
+.intro{text-align:center;padding:72px 18px;background:radial-gradient(ellipse at top,#143854,transparent 70%)}
+.ring{margin:20px auto 44px;width:76px;height:76px;font-size:38px;box-shadow:0 0 0 14px #76e0c115,0 0 0 28px #76e0c109}
+.intro button{margin-top:28px}
+.thread{height:clamp(210px,34vh,342px);overflow:auto;padding:14px}
+.thread small{text-align:center;color:#b5c6dc}
+.thread p{border-radius:16px 16px 16px 3px;background:#25354f;color:white;width:fit-content;max-width:90%;padding:10px 14px;margin:12px 0;font-size:15px}
+.thread .mine{background:#245fce;margin-left:auto;border-radius:16px 16px 3px 16px}
+.choices{display:grid;gap:8px;padding:16px;background:#112038}
+.choices button{padding:10px;font-size:15px}
+.choices small{margin-bottom:4px}
+.card{margin:14px 0 24px;padding:24px}
+.card dl div{border-top:1px solid #293b51;padding:14px 0}
+.card dt{color:#b5c6dc;font-size:14px}
+.card dd{text-align:right;max-width:60%;margin:0}
+.card p{color:#adf3e1;border-left:3px solid var(--accent);padding-left:14px}
+.stage .cta{display:block;text-align:center;color:#072624}
+.stage aside>p{text-align:center}
+@media(max-width:740px){.grid{grid-template-columns:minmax(0,1fr)}.stage header{padding:20px 0}.stage{max-width:490px}.intro{padding:40px 16px}.stage nav button{font-size:14px}}

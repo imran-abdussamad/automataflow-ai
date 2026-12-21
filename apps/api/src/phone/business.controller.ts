@@ -7,6 +7,7 @@ import { mailReady,metrics,Settings } from './operations';
 import { scheduleSchema } from './onboard';
 import { stagingSimulationEnabled } from './staging-simulation';
 
+const reviewSchema=z.object({team:z.boolean(),call:z.boolean(),calendar:z.boolean()}).strict();
 const request=z.object({organisationId:z.string().uuid()}).strict();
 function orgId(body:unknown) {
   const parsed=request.safeParse(body);
@@ -22,15 +23,19 @@ export class BusinessController {
   @Get()
   async read(@Query('organisationId') organisationId:string) {
     const id=orgId({organisationId});
-    const [r]=await this.db.query<{name:string;settings:Settings;config_version:number;status:string|null;
+    const [r]=await this.db.query<{name:string;settings:Settings & {review?:unknown};numbers:string[];config_version:number;status:string|null;
       portal:boolean;routes:number;last_report:Date|null;checked_at:Date|null}>(`
       SELECT o.name,o.settings,o.config_version,b.status,b.checked_at,b.customer_id IS NOT NULL AS portal,
+      ARRAY(SELECT right(twilio_number,4) FROM phone_routes WHERE organisation_id=o.id AND enabled ORDER BY twilio_number) AS numbers,
       (SELECT count(*)::int FROM phone_routes WHERE organisation_id=o.id AND enabled) AS routes,
       (SELECT max(accepted_at) FROM business_mail WHERE organisation_id=o.id AND purpose='weekly') AS last_report
       FROM organisations o LEFT JOIN business_billing b ON b.organisation_id=o.id WHERE o.id=$1`,[id]);
     if(!r) throw new NotFoundException('Business missing');
     const env=process.env;
-    return {name:r.name,version:r.config_version,weekly:r.settings.weekly===true,schedule:r.settings.schedule || {
+    const review=reviewSchema.safeParse(r.settings.review);
+    return {numbers:r.numbers,review:review.success?review.data:null,
+      phoneLive:env.PHONE_PROVIDER_MODE==='twilio',calendarLive:env.CALENDAR_PROVIDER_MODE==='google',
+      name:r.name,version:r.config_version,weekly:r.settings.weekly===true,schedule:r.settings.schedule || {
       zone:env.BOOKING_TIME_ZONE||'UTC',start:Number(env.BOOKING_START_HOUR||9),end:Number(env.BOOKING_END_HOUR||17),
       minutes:Number(env.BOOKING_SLOT_MINUTES||30)},routes:r.routes,lastReport:r.last_report,simulation:stagingSimulationEnabled(),
       mail:mailReady('weekly'),alerts:mailReady('alert'),billing:billingMode(),status:r.status,checkedAt:r.checked_at,
@@ -40,14 +45,17 @@ export class BusinessController {
   @Post()
   async save(@Body() body:unknown) {
     const parsed=request.extend({name:z.string().trim().min(2).max(90),version:z.number().int().nonnegative(),
-      schedule:scheduleSchema,weekly:z.boolean()}).strict().safeParse(body);
+      schedule:scheduleSchema,weekly:z.boolean(),review:reviewSchema.optional()}).strict().safeParse(body);
     if(!parsed.success) throw new BadRequestException('Check business name, time zone, hours and duration');
-    const {organisationId,name,schedule,weekly,version}=parsed.data;
+    const {organisationId,name,schedule,weekly,version,review}=parsed.data;
+    if(stagingSimulationEnabled() && (review?.call || review?.calendar)) {
+      throw new BadRequestException('Live tests cannot be confirmed in simulation');
+    }
     if(weekly && !mailReady('weekly')) throw new BadRequestException('Configure report delivery first');
     return this.db.transaction(async tx=>{
       const [row]=await tx.unsafe(`UPDATE organisations SET name=$2,settings=settings||$3::text::jsonb,
         config_version=config_version+1,updated_at=now() WHERE id=$1 AND config_version=$4 RETURNING id`,
-        [organisationId,name,JSON.stringify({schedule,weekly}),version]);
+        [organisationId,name,JSON.stringify({schedule,weekly,review:review??null}),version]);
       if(!row) throw new ConflictException('Business changed. Refresh before saving.');
       if(!weekly) await tx.unsafe(`UPDATE business_mail SET next_at=NULL,payload='{}'::jsonb
         WHERE organisation_id=$1 AND purpose='weekly' AND accepted_at IS NULL`,[organisationId]);

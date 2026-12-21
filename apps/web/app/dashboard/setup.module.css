@@ -1,0 +1,20 @@
+.wrap{max-width:760px;padding:40px 18px;margin:auto;overflow-wrap:anywhere}
+.wrap a,.wrap [role=status]{color:var(--accent)}
+.wrap h1{font:800 clamp(26px,5vw,40px) Manrope,sans-serif;letter-spacing:-.04em}
+.wrap ol,.row,.wrap footer{display:flex;gap:10px;padding:0;list-style:none}
+.wrap li{flex:1;min-width:0;border-top:3px solid var(--line);padding:10px 0;font-size:14px;color:#bed0df}
+.wrap [aria-current]{color:var(--accent);border-color:currentColor}
+.wrap form{background:var(--panel);padding:clamp(16px,4vw,36px);border:1px solid var(--line);border-radius:22px}
+.wrap fieldset{border:0;padding:0;min-width:0;margin:0}
+.wrap legend{font-weight:700;font-size:24px;margin-bottom:14px}
+.wrap p{color:#b3c5d9;line-height:1.55;margin:6px 0 16px}
+.wrap label{display:block;flex:1;margin:12px 0;line-height:1.6}
+.wrap input:not([type=checkbox]),.wrap select,.wrap button{border:1px solid #425673;color:white;background:#0b1524;border-radius:10px;padding:12px;font:inherit;cursor:pointer}
+.wrap input:not([type=checkbox]),.wrap select,.wrap progress{display:block;width:100%;margin-top:6px;accent-color:var(--accent)}
+.wrap input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 10px 0 0;accent-color:var(--accent)}
+.wrap footer{margin-top:24px}
+.wrap button[type=submit]{margin-left:auto;background:var(--accent);color:#062621;font-weight:bold}
+.check{border-top:1px solid var(--line);padding:12px 0}
+.check p{margin-bottom:0}
+.wrap [role=alert] p{color:#ffba98}
+@media(max-width:520px){.wrap ol{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px}}

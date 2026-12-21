@@ -4,7 +4,7 @@ import Business from './business';
 import WeeklyReport from './weekly-report';
 import CustomerMessages from './customer-messages';
 import Inspections from './inspections';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 type Handoff = {
   id: string;
@@ -36,6 +36,9 @@ function formatDate(value: string, timeZone?: string) {
 
 export default function DashboardClient() {
   const [scheduleVersion, setScheduleVersion] = useState(0);
+  const conversationRequest = useRef(0);
+  const queueRequest = useRef(0);
+  const retry = useRef<{lead:string; body:string; id:string} | null>(null);
   const [items, setItems] = useState<Handoff[]>([]);
   const [selected, setSelected] = useState<Handoff | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -59,26 +62,33 @@ export default function DashboardClient() {
   ).length, [items]);
 
   async function loadHandoffs() {
+    const request = ++queueRequest.current;
     setLoading(true);
     setError('');
     try {
       const response = await fetch('/api/dashboard/handoffs', { cache: 'no-store' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? 'Could not load handoffs');
+      if (request !== queueRequest.current) return;
       setItems(result.items ?? []);
-      if (selected) {
-        const refreshed = (result.items ?? []).find((item: Handoff) => item.id === selected.id);
-        if (refreshed) setSelected(refreshed);
-        else setSelected(null);
-      }
+      setSelected(current => current ?
+        (result.items ?? []).find((item: Handoff) => item.id === current.id) ?? null : null);
     } catch (reason) {
+      if (request !== queueRequest.current) return;
       setError(reason instanceof Error ? reason.message : 'Could not load handoffs');
     } finally {
-      setLoading(false);
+      if (request === queueRequest.current) setLoading(false);
     }
   }
 
   async function selectHandoff(item: Handoff) {
+    const request = ++conversationRequest.current;
+    if (selected?.id !== item.id) {
+      setReplyDraft('');
+      setStartsAt('');
+      setDuration('30');
+    }
+    setError('');
     setSelected(item);
     setMessages([]);
     setAvailability(null);
@@ -86,10 +96,11 @@ export default function DashboardClient() {
     try {
       const response = await fetch('/api/dashboard/handoffs/' + item.id + '/messages', { cache: 'no-store' });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message ?? 'Could not load conversation');
+      if (request !== conversationRequest.current) return;
+            if (!response.ok) throw new Error(result.message ?? 'Could not load conversation');
       setMessages(result.items ?? []);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not load conversation');
+      if (request === conversationRequest.current) setError(reason instanceof Error ? reason.message : 'Could not load conversation');
     }
   }
 
@@ -99,19 +110,24 @@ export default function DashboardClient() {
     setError('');
     setNotice('');
     try {
-      const response = await fetch('/api/dashboard/handoffs/' + selected.id + '/reply', {
+      const body = replyDraft.trim();
+      if (retry.current?.lead !== selected.id || retry.current.body !== body) {
+        retry.current = {lead:selected.id, body, id:crypto.randomUUID()};
+      }
+            const response = await fetch('/api/dashboard/handoffs/' + selected.id + '/reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          clientMessageId: crypto.randomUUID(),
+          clientMessageId: retry.current.id,
           body: replyDraft.trim(),
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? 'Could not send team reply');
       setReplyDraft('');
-      setNotice(result.queued ? 'Your reply was added to the SMS outbox.' : 'This reply was already submitted.');
+      retry.current = null;
       await selectHandoff(selected);
+      setNotice(result.queued ? 'Your reply was added to the SMS outbox.' : 'This reply was already submitted.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not send team reply');
     } finally {
@@ -230,6 +246,7 @@ export default function DashboardClient() {
     {notice ? <div className="notice" role="status">{notice}</div> : null}
     {error ? <div className="error-banner" role="alert">{error}</div> : null}
 
+    <a className="secondary-button" href="/dashboard/setup">Setup &amp; launch checklist →</a>
     <Business />
     <WeeklyReport />
     <Inspections version={scheduleVersion} onCancel={loadHandoffs} />
@@ -241,7 +258,7 @@ export default function DashboardClient() {
         {loading ? <div className="empty-state">Loading enquiries…</div> : items.length === 0
           ? <div className="empty-state"><strong>No pending handoffs</strong><span>New qualified leads will appear here.</span></div>
           : <div className="handoff-list">{items.map((item) => <button
-            key={item.id}
+            key={item.id} disabled={busy}
             className={'handoff-item ' + (selected?.id === item.id ? 'selected' : '')}
             onClick={() => void selectHandoff(item)}>
             <span className={'urgency-tag ' + (item.urgency ?? 'routine')}>{item.urgency ?? 'Unrated'}</span>
@@ -272,7 +289,7 @@ export default function DashboardClient() {
               </div>)}
             <div className="team-reply">
               <label htmlFor="team-reply">Reply to customer</label>
-              <textarea id="team-reply" rows={3} maxLength={1500} value={replyDraft}
+              <textarea disabled={busy} id="team-reply" rows={3} maxLength={1500} value={replyDraft}
                 onChange={(event) => setReplyDraft(event.target.value)}
                 placeholder="Write a short update or ask the customer a follow-up question…" />
               <button className="secondary-button" onClick={() => void sendTeamReply()}

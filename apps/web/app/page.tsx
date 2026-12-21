@@ -99,7 +99,7 @@ export default function Home() {
           <div className="af-eyebrow"><span /> THE LEAD RECOVERY SYSTEM FOR ROOFERS</div>
           <h1>Every missed call is a job that could go to <em>someone else.</em></h1>
           <p className="af-hero-description">AutomataFlow texts homeowners when you can’t answer, qualifies the roofing enquiry and helps book the inspection — so good leads don’t go cold while your crew is on the job.</p>
-          <div className="af-hero-actions"><a className="af-button" href="#demo">See how it works <Arrow /></a><a className="af-secondary-link" href="#how-it-works"><span>▶</span> Explore the workflow</a></div>
+          <div className="af-hero-actions"><a className="af-button" href="/demo">Try the interactive demo <Arrow /></a><a className="af-secondary-link" href="#how-it-works"><span>▶</span> Explore the workflow</a></div>
           <div className="af-hero-foot"><div className="af-avatar-stack"><span>R</span><span>F</span><span>✓</span></div><p><b>Built for busy roofing teams.</b><small>SMS-first · Human-led emergency handoff · Calendar scheduling</small></p></div>
           <p className="af-response-note">Designed around a sub-60-second response target. Actual delivery depends on carrier and service availability.</p>
         </div>

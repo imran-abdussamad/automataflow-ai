@@ -58,9 +58,11 @@ async function main() {
       assert.equal(initial.length, 1);
       assert.equal(initial[0].status, 'sent');
       assert.match(initial[0].provider_sid, /^MOCK-/);
-      for (const Body of ['I need a roof inspection', 'routine', '42 Example Street, Test City', '1']) {
+      for (const Body of ['I need a roof inspection', 'not urgent', '42 Example Street, Test City', '1']) {
         await conversation.handleInbound({ MessageSid: 'SM-' + randomUUID(), From: from, To: to, Body });
       }
+      const [lead]=await database.query('SELECT urgency FROM sms_conversations WHERE organisation_id=$1',[organisationId]);
+      assert.equal(lead.urgency,'routine');
       const password = randomUUID();
       const origin = 'http://localhost:3311';
       web = spawn(process.execPath, ['node_modules/next/dist/bin/next','start','-p','3311','-H','localhost'], {
@@ -80,7 +82,33 @@ async function main() {
       }
       const base = origin+'/api/dashboard';
       assert.equal((await fetch(base+'/bookings/page/0')).status,401);
-      await page.goto(origin+'/login');
+      const click=name=>page.getByRole('button',{name,exact:true}).click();
+      const mobileFits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      const writes=[];
+      const track=req=>{if(req.method()==='POST') writes.push(req.url());};
+      page.on('request',track);
+      await page.goto(origin+'/demo');
+      await click('Simulate missed call');
+      await click('Wind blew shingles off');
+      await click('This week');
+      await click('42 Sample Lane, Tampa, FL 33602');
+      await page.getByRole('button',{name:/11:30 AM/}).click();
+      await page.locator('aside').getByText('Inspection booked').waitFor();
+      await mobileFits();
+      await click('Try another scenario');
+      await click('Simulate missed call');
+      await click('My roof is leaking');
+      await click('Yes, water is coming in');
+      await click('42 Sample Lane, Tampa, FL 33602');
+      await page.locator('aside').getByText('Emergency handoff').waitFor();
+      await click('Try another scenario');
+      await click('Simulate missed call');
+      await click('STOP');
+      await page.locator('aside').getByText('Opted out').waitFor();
+      page.off('request',track);
+      assert.deepEqual(writes,[]);
+      await page.goto(origin+'/dashboard/setup');
+      await page.waitForURL('**/login');
       await page.getByLabel('Dashboard password').fill(password);
       await page.getByRole('button',{name:'Open dashboard'}).click();
       await page.waitForURL('**/dashboard');
@@ -88,6 +116,31 @@ async function main() {
       assert.ok(diagnostics.stagingSimulation && diagnostics.organisationConfigured);
       assert.equal(diagnostics.phoneProvider,'mock');
       assert.equal(diagnostics.calendarProvider,'mock');
+      const before=await (await page.request.get(base+'/business')).json();
+      await page.getByRole('link',{name:/Setup & launch/}).click();
+      await page.getByLabel('Business name').fill('Pilot Roofing');
+      await click('Continue');
+      await page.getByLabel('Time zone').fill('Bad/Zone');
+      await click('Continue');
+      await page.getByText(/Use a valid time zone/).waitFor();
+      await page.getByLabel('Time zone').fill('UTC');
+      await click('Continue');
+      assert.ok(await page.getByLabel('Email my Monday summary').isDisabled());
+      await click('Continue');
+      await page.getByText(/Simulation only/).waitFor();
+      await mobileFits();
+      await page.getByLabel(/Our team knows/).check();
+      assert.ok(await page.getByLabel(/We tested a live/).isDisabled());
+      await click('Save settings & checklist');
+      await page.getByText('Settings and checklist saved.').waitFor();
+      await page.reload();
+      await page.getByText(/Pilot Roofing/).waitFor();
+      assert.ok(await page.getByLabel(/Our team knows/).isChecked());
+      const stale={name:before.name,version:before.version,schedule:before.schedule,weekly:false};
+      const save=data=>page.request.post(base+'/business',{headers:{origin},data});
+      assert.equal((await save(stale)).status(),409);
+      assert.equal((await save({...stale,version:before.version+1,review:{team:true,call:true,calendar:true}})).status(),400);
+      await page.goto(origin+'/dashboard');
       const business=page.locator('.business-settings');
       await business.locator('summary').click();
       await business.getByLabel('Business name').fill('Example Roofing');

@@ -30,8 +30,9 @@ function parseYesNo(message: string): boolean | null {
 
 function parseUrgency(message: string): RoofingUrgency | null {
   const text = message.toLowerCase();
-  if (/today|right away|asap|urgent|emergency|immediately/.test(text)) return 'urgent';
-  if (/routine|not urgent|next week|when available|no rush/.test(text)) return 'routine';
+  const priority = text.replace(/\b(?:not\s+urgent|non[\s-]?urgent|not\s+an?\s+emergency)\b/g, 'routine');
+  if (/\b(today|right away|asap|urgent|emergency|immediately)\b/.test(priority)) return 'urgent';
+  if (/routine|next week|when available|no rush/.test(priority)) return 'routine';
   if (/few days|this week|soon/.test(text)) return 'urgent';
   return null;
 }

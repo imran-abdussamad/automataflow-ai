@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-type BusinessInfo = {
+export type BusinessInfo = {
   name:string; version:number; schedule:{zone:string;start:number;end:number;minutes:number};
   simulation:boolean; weekly:boolean; routes:number; mail:boolean; alerts:boolean; lastReport:string|null;
   billing:'test'|'live'|'disabled'; status:string|null; portal:boolean; checkedAt:string|null;
